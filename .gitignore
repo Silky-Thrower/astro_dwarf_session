@@ -50,3 +50,10 @@ __pycache__/
 /sites.json
 /.env
 /.env.*
+
+/PUBLICEREN.bat
+/PUBLICEREN.ps1
+
+# Private configurations generated for individual DWARF devices
+/config_*.py
+/config_*.ini
