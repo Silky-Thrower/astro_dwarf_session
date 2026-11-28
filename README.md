@@ -3,6 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 
+**Observatory edition:** this README describes the `dwarfium-lite-observatory` branch. The earlier version remains on `NiceGui_V3_multi`.
+
 Astro Dwarf Session automates and monitors imaging sessions for Dwarf II, Dwarf 3, and Dwarf Mini telescopes. It runs as a lightweight local web app (built with [NiceGUI](https://nicegui.io)) that you open in a browser or as a native desktop window — and, since it's a web app, from your phone or tablet too, on the same network.
 
 > 🌌 **This project is part of the [Dwarfium Lite Suite](https://stevejcl.github.io/Dwarfium-Lite-Suite/)** — Dwarfium Hub, Dwarfium Lite and Dwarfium Scope Archive. The complete documentation (get started, "I want to…" recipes, reference) is here: **[stevejcl.github.io/Dwarfium-Lite-Suite](https://stevejcl.github.io/Dwarfium-Lite-Suite/)**
@@ -66,46 +68,65 @@ Astro Dwarf Session automates and monitors imaging sessions for Dwarf II, Dwarf 
 - **Keeps a live step-by-step trace** of what a running program is doing, and a full log viewer for anything that needs a closer look.
 - **Watch mode** (`/watch`) — a read-only dashboard and per-device view for spectators on the same network: live camera preview, battery/temperature, capture progress, exposure/gain/filter. No path in this mode can ever send a command to a device, by construction, so it's safe to hand someone the link without handing over control.
 - **Installs to your phone's home screen** as a standalone app (no browser address bar) via built-in PWA support.
-- **English and French**, and any other language added as a locale file (see [Adding a language](#adding-a-language)).
+- **English, French, and Dutch**, and any other language added as a locale file (see [Adding a language](#adding-a-language)).
 
 ## Installation
 
-### Prerequisites
-- Python 3.12+
-- Windows, macOS, or Linux
+### Dwarfium Lite Observatory â€” Windows quick start
 
-### Setup
+This branch (`dwarfium-lite-observatory`) adds the Observatory interface, Dutch localization, and an automatic Windows launcher to the original [Astro Dwarf Session](https://github.com/stevejcl/astro_dwarf_session).
+
+**Requirements:** Windows; Python 3.12+ available through `py -3` or `python`; Git installed (used by the DWARF API dependency); and an internet connection for the initial setup.
+
+1. On GitHub, select the **`dwarfium-lite-observatory`** branch and choose **Code â†’ Download ZIP**. Extract the entire project to a writable folder. Alternatively, clone the branch:
+
+   ```powershell
+   git clone --branch dwarfium-lite-observatory https://github.com/Silky-Thrower/astro_dwarf_session.git
+   cd astro_dwarf_session
+   ```
+
+2. Double-click **`launcher/Start_Astro_Dwarf_Session.bat`** from the extracted project folder.
+3. The launcher automatically creates `myenv` (if missing), installs `requirements.txt` into that environment, then installs `requirements-local.txt` with `--target .` in the project root. This brings in both `dwarf_python_api` and `dwarf_ble_connect`; do not copy either package manually.
+4. Choose **1** to start the native desktop application, or **2** to launch the browser/server version.
+
+| Launcher option | Action |
+| --- | --- |
+| **1** | Start native desktop application |
+| **2** | Start browser/server mode (`--no_native`) |
+| **3** | Force reinstall/update Python dependencies |
+| **4** | Install FFmpeg locally (optional RTSP live preview) |
+| **5** | Check FFmpeg availability |
+| **0** | Exit |
+
+FFmpeg is **optional**. Option **4** downloads the FFmpeg Essentials ZIP, checks the published SHA-256, and installs its binaries into `launcher/tools/ffmpeg/` without changing the system PATH. Without FFmpeg, RTSP live preview is unavailable, but other features can run. See [launcher/README.md](launcher/README.md).
+
+The launcher skips reinstalling dependencies on later starts when the requirements and local installation have not changed. The first setup requires network access. No Windows administrator rights or PowerShell activation is necessary for the launcher itself.
+
+**Local configuration stays private:** device credentials, observing-site Wi-Fi passwords and generated JSON/configuration files are not supplied with this repository. Configure your devices and Sites in the application after installation. Do not commit local `devices.json`, `sites.json`, model-specific `.ini` files, or other credential files.
+
+### Manual installation (Windows, macOS, Linux)
+
+For platforms without the Windows launcher, Python 3.12+ and Git are required. Create and activate a virtual environment in the project root:
+
 ```sh
-git clone <this repo>
-cd astro_dwarf_session
-
-Install a virtual env
 python -m venv myenv
-Add Rights on Windows
-Set-ExecutionPolicy -ExecutionPolicy Bypass -Scope Process
-Activate the virtual env
-myenv\Scripts\activate
+```
 
-Install the dependency
+On Windows PowerShell activate using `myenv\Scripts\Activate.ps1`; on macOS or Linux use `source myenv/bin/activate`. Then:
+
+```sh
 python -m pip install -r requirements.txt
 python -m pip install -r requirements-local.txt --target .
-```
-
-Note: The dwarf_python_api library must be installed locally in the root path of this project using the --target . parameter.
-
-
-### Running
-```sh
 python astro_dwarf_ui.py
 ```
-This opens a native desktop window by default, backed by a local web server. To run it server-only (no desktop window, useful headless or to just use it from a browser/phone):
+
+The `--target .` option is intentional: the locally installed API package also contains the Bluetooth assets. To start without a native desktop window:
+
 ```sh
 python astro_dwarf_ui.py --no_native
 ```
-Then open `http://<this-computer's-IP>:<port>` from any device on the same network — the port is chosen automatically and printed on startup, or pass `--port` to fix it.
 
-On a phone, open that same address in the browser, then use "Add to Home Screen" (iOS Safari) or "Install app" (Android Chrome) to get an app-like icon with no address bar.
-
+Open the URL/port shown by the application from another browser on the same network. You may add it to your phone's home screen as a PWA.
 ## Usage
 
 ### Sites
