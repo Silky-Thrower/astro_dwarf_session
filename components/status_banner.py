@@ -11,16 +11,16 @@ from nicegui import ui
 
 _ICONS = {
     "info": "play_arrow",
-    "success": "check_circle",
-    "warning": "warning",
-    "danger": "error",
+    "success": "verified",
+    "warning": "report_problem",
+    "danger": "error_outline",
 }
 
 _CLASSES = {
-    "info": "bg-blue-50 text-blue-800",
-    "success": "bg-green-50 text-green-800",
-    "warning": "bg-amber-50 text-amber-800",
-    "danger": "bg-red-50 text-red-800",
+    "info": "bg-sky-50 text-sky-800 border border-sky-100",
+    "success": "bg-emerald-50 text-emerald-800 border border-emerald-100",
+    "warning": "bg-amber-50 text-amber-800 border border-amber-100",
+    "danger": "bg-red-50 text-red-800 border border-red-100",
 }
 
 
@@ -34,7 +34,7 @@ def status_banner(message: str, kind: str = "info", *, detail: str | None = None
 
     # no-wrap: a long message wraps inside the text column instead of
     # dropping under the icon
-    with ui.row().classes(f"items-center gap-2 rounded-lg px-3 py-2 w-full no-wrap {classes}") as row:
+    with ui.row().classes(f"items-center gap-2 rounded-xl px-3 py-2 w-full no-wrap {classes}") as row:
         ui.icon(icon).classes("text-lg shrink-0")
         with ui.column().classes("gap-0 min-w-0"):
             ui.label(message).classes("text-sm font-medium")

@@ -11,9 +11,44 @@ from __future__ import annotations
 from nicegui import app, ui
 
 
+# The real host element is inside different width-constrained page wrappers.
+# Position it against the browser viewport, not an individual page container.
+_OBS9_ALIGNMENT_SCRIPT = r"""<script>
+(() => {
+  if (window.__obs9HeaderAlignment) return;
+  window.__obs9HeaderAlignment = true;
+  let frame = null;
+  function align() {
+    frame = null;
+    document.querySelectorAll('.obs6-header-host').forEach(host => {
+      host.style.setProperty('--obs9-offset', '0px');
+      const r = host.getBoundingClientRect();
+      const shift = window.innerWidth / 2 - (r.left + r.width / 2);
+      host.style.setProperty('--obs9-offset', `${Math.round(shift * 10) / 10}px`);
+    });
+  }
+  function schedule() {
+    if (frame !== null) return;
+    frame = requestAnimationFrame(align);
+  }
+  window.addEventListener('resize', schedule, {passive:true});
+  window.addEventListener('orientationchange', schedule, {passive:true});
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', schedule, {once:true});
+  } else { schedule(); }
+  const watcher = new MutationObserver((mutations) => {
+    if (mutations.some(m => m.addedNodes.length || m.removedNodes.length)) schedule();
+  });
+  watcher.observe(document.documentElement, {childList:true, subtree:true});
+})();
+</script>"""
+
 def apply_theme() -> None:
     """Call once per page, near the top - applies the user's stored
     preference (defaults to light) to THIS page's dark_mode element."""
+    from pathlib import Path as _ObservatoryPath
+    ui.add_css((_ObservatoryPath(__file__).with_name("observatory.css")).read_text(encoding="utf-8"))
+    ui.add_head_html(_OBS9_ALIGNMENT_SCRIPT)
     dark = ui.dark_mode()
     is_dark = app.storage.user.get("ui_mode") == "dark"
     if is_dark:

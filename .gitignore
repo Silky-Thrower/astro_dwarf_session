@@ -21,3 +21,32 @@ config.lock
 version.py
 /end_of_night.json
 /eclipsing_binaries.json
+
+# Dwarfium Lite - lokale installatie
+/myenv/
+/.venv/
+/.nicegui/
+/_deploy/
+/launcher/tools/ffmpeg/
+/dwarf_python_api/
+/dwarf_ble_connect/
+*.dist-info/
+__pycache__/
+*.pyc
+*.log
+*.log.old
+*.err
+*.bak
+*.backup
+*.sqlite
+*.sqlite3
+
+# Persoonlijke configuraties
+/config.py
+/config_dwarf_*.py
+/config_dwarf_*.ini
+/devices.json
+/device_prefs.json
+/sites.json
+/.env
+/.env.*

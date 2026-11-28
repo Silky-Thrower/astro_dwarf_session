@@ -52,6 +52,7 @@ from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.observatory_shell import observatory_header
 from components.status_banner import status_banner
 from device_registry import device_name
 from dwarf_session import _ir_filter_display_name
@@ -150,6 +151,7 @@ def build_watch_device_page() -> None:
     def watch_device_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("watch_device")
         manager = get_manager()
         session = manager.get(dwarf_uid)
 

@@ -39,6 +39,7 @@ from components import dwarf_media, scope_archive
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 
 
 def _thumbnail_url(dwarf_ip: str, path: str) -> str:
@@ -207,6 +208,7 @@ def build_explorer_page() -> None:
     def explorer_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("explorer")
         ui.page_title(f"Astro Dwarf Session - {dwarf_uid} - {t('explorer_title')}")
 
         # get_manager().get() raises KeyError for an unregistered
@@ -218,19 +220,20 @@ def build_explorer_page() -> None:
         except KeyError:
             session = None
 
-        with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
-        ):
-            with ui.row().classes("items-center justify-between w-full"):
-                ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}")).props(
-                    "flat round"
-                )
-                ui.label(t("explorer_title")).classes("text-xl")
-                # Megastack (components/megastack.py): tick sessions of a target,
-                # the Dwarf stacks them together
-                megastack_toggle = ui.button(icon="auto_awesome_motion").props("flat round").tooltip(
-                    t("explorer_megastack")
-                )
+        with ui.column().classes("w-full max-w-none mx-auto gap-4 obs-explorer-workspace"):
+            with ui.row().classes("w-full items-center justify-between obs-explorer-toolbar"):
+                with ui.row().classes("items-center gap-3 min-w-0"):
+                    ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}")).props(
+                        "flat round"
+                    ).classes("obs-explorer-back")
+                    ui.icon("photo_library").classes("obs-explorer-heading-icon")
+                    with ui.column().classes("gap-0 min-w-0"):
+                        ui.label(t("explorer_title")).classes("obs-explorer-title")
+                        ui.label(dwarf_uid).classes("obs-explorer-subtitle")
+                # Megastack selection mode: existing behavior is preserved.
+                megastack_toggle = ui.button(icon="auto_awesome_motion").props("flat round").classes(
+                    "obs-explorer-megastack-button"
+                ).tooltip(t("explorer_megastack"))
 
             if session is None or not session.config.dwarf_ip:
                 ui.label(t("explorer_no_ip")).classes("text-grey-6")
@@ -243,7 +246,7 @@ def build_explorer_page() -> None:
             tile_entries: dict[str, dict] = {}
             # Selection mode: a header per target above its sessions
             target_headers: dict[str, ui.label] = {}
-            with ui.row().classes("w-full items-center gap-2 no-wrap") as megastack_bar:
+            with ui.row().classes("w-full items-center gap-3 obs-explorer-selection-bar") as megastack_bar:
                 megastack_label = ui.label("").classes("text-sm flex-1 min-w-0")
                 megastack_start = ui.button(t("explorer_megastack_start"), icon="auto_awesome_motion") \
                     .props("dense no-caps color=primary")
@@ -369,9 +372,9 @@ def build_explorer_page() -> None:
 
             megastack_start.on_click(_confirm_megastack)
 
-            grid = ui.grid().classes("grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 w-full")
-            spinner = ui.spinner(size="lg").classes("mx-auto")
-            empty_label = ui.label(t("explorer_empty")).classes("text-grey-6 mx-auto")
+            grid = ui.grid().classes("w-full obs-explorer-grid")
+            spinner = ui.spinner(size="lg").classes("mx-auto obs-explorer-spinner")
+            empty_label = ui.label(t("explorer_empty")).classes("text-grey-6 mx-auto obs-explorer-empty")
             empty_label.set_visibility(False)
 
             # Large-view dialog - built once, content swapped on each
@@ -382,9 +385,9 @@ def build_explorer_page() -> None:
             # narrower). max-w-none overrides Quasar's own default
             # dialog max-width, which otherwise caps this well below
             # 80vw regardless of the card's own explicit width class.
-            with ui.dialog() as dialog, ui.card().classes("p-0 w-[80vw] max-w-none"):
-                full_image = ui.image("").classes("w-full")
-                with ui.column().classes("w-full gap-1 p-3"):
+            with ui.dialog() as dialog, ui.card().classes("p-0 w-[90vw] max-w-none obs-explorer-dialog"):
+                full_image = ui.image("").classes("w-full obs-explorer-dialog-image")
+                with ui.column().classes("w-full gap-2 p-3 obs-explorer-dialog-footer"):
                     with ui.row().classes("w-full justify-between items-center"):
                         dialog_target_label = ui.label("").classes("text-base font-medium")
                         with ui.row().classes("gap-1 items-center"):
@@ -553,12 +556,12 @@ def build_explorer_page() -> None:
                         if not thumb_path:
                             continue
                         with ui.column().classes(
-                            "gap-1 cursor-pointer rounded"
+                            "gap-2 cursor-pointer obs-explorer-tile"
                         ).on("click", lambda e=entry: _on_tile(e)) as tile:
                             tiles[thumb_path] = tile
                             tile_entries[thumb_path] = entry
                             ui.image(_thumbnail_url(session.config.dwarf_ip, thumb_path)).classes(
-                                "w-full aspect-square rounded"
+                                "w-full aspect-square obs-explorer-thumb"
                             ).props("fit=cover")
                             # Grid caption kept to ONE line (user-
                             # requested Sep 2026: "pour la grille une
@@ -573,10 +576,10 @@ def build_explorer_page() -> None:
                             # Its target above the date (user-requested Oct
                             # 2026: not seen in the gallery)
                             ui.label(_target_name(entry)).classes(
-                                "text-xs text-center font-medium truncate w-full"
+                                "text-sm font-medium truncate w-full obs-explorer-tile-title"
                             )
                             ui.label(_format_datetime(entry.get("modificationTime"))).classes(
-                                "text-xs text-center text-grey-6 truncate w-full"
+                                "text-xs text-grey-6 truncate w-full obs-explorer-tile-date"
                             )
                             thumb_paths_to_prefetch.add(thumb_path)
 

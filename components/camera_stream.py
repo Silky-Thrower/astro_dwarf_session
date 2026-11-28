@@ -43,8 +43,8 @@ _POLL_INTERVAL_S = 2.0
 # cam_id 0 = tele, 1 = wide (matches ResNotifyStreamType_message.cam_id
 # and get_client_status()'s takePhotoStacked/takeWidePhotoStacked pair).
 _CAMERAS = (
-    {"cam_id": 0, "url_key": "http_stacking_tele", "stack_field": "takePhotoStacked", "label_key": "camera_tele", "rtsp_key": "rtsp_tele"},
-    {"cam_id": 1, "url_key": "http_stacking_wide", "stack_field": "takeWidePhotoStacked", "label_key": "camera_wide", "rtsp_key": "rtsp_wide"},
+    {"cam_id": 0, "url_key": "http_stacking_tele", "stack_field": "takePhotoStacked", "label_key": "camera_tele", "rtsp_key": "rtsp_tele", "icon": "center_focus_strong"},
+    {"cam_id": 1, "url_key": "http_stacking_wide", "stack_field": "takeWidePhotoStacked", "label_key": "camera_wide", "rtsp_key": "rtsp_wide", "icon": "panorama_wide_angle"},
 )
 
 
@@ -92,8 +92,12 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
     for opening the raw stream in an external player (VLC/OBS) from the
     control app, not useful to a read-only spectator (pages/
     watch_device.py passes False)."""
-    with ui.card().classes("w-full p-0"):
-        expansion = ui.expansion(t(cam_config["label_key"]), icon="videocam", value=False).classes("w-full")
+    with ui.card().classes("w-full p-0 obs-stream-card"):
+        expansion = ui.expansion(
+            t(cam_config["label_key"]),
+            icon=cam_config.get("icon", "videocam"),
+            value=False,
+        ).classes("w-full obs-stream-expansion")
 
         with expansion:
             not_available_label = ui.label(t("camera_stream_http_not_available")).classes(
@@ -112,16 +116,16 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
             # placeholder box (not zero height) before the first frame has
             # actually loaded, so the panel doesn't collapse to nothing the
             # instant it's expanded.
-            _size_classes = "w-full h-auto min-h-32 rounded bg-neutral-900"
+            _size_classes = "w-full h-auto rounded obs-stream-image"
 
-            with ui.column().classes("w-full gap-1") as container:
+            with ui.column().classes("w-full gap-2 obs-stream-frame") as container:
                 image = ui.image(url).classes(_size_classes)
 
             # Embedded live RTSP preview (user-requested Sep 2026) - hidden
             # until confirmed RTSP; its own <img src> points at OUR OWN
             # /video/rtsp_stream/ route (rtsp_worker.py), not the raw rtsp://
             # URL directly, since browsers can't play RTSP natively at all.
-            with ui.column().classes("w-full gap-1") as rtsp_container:
+            with ui.column().classes("w-full gap-2 obs-stream-rtsp-frame") as rtsp_container:
                 rtsp_image = ui.image("").classes(_size_classes)
                 if not rtsp_worker.ffmpeg_available():
                     # Shown where the live view would be (user-reported Oct
@@ -133,7 +137,7 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
             rtsp_container.set_visibility(False)
 
             if show_links:
-                with ui.row().classes("items-center gap-2 w-full mt-1"):
+                with ui.row().classes("items-center gap-2 w-full mt-2 obs-stream-link-row"):
                     ui.input(value=url).props("readonly dense").classes("flex-1")
                     ui.button(
                         icon="content_copy",
@@ -143,7 +147,7 @@ def _build_preview(cam_config: dict, url: str, rtsp_url: str, show_links: bool) 
                         icon="open_in_new",
                         on_click=lambda u=url: ui.navigate.to(u, new_tab=True),
                     ).props("flat dense round")
-                with ui.row().classes("items-center gap-2 w-full"):
+                with ui.row().classes("items-center gap-2 w-full obs-stream-link-row"):
                     ui.input(value=rtsp_url).props("readonly dense").classes("flex-1")
                     ui.button(
                         icon="content_copy",
@@ -291,7 +295,7 @@ def _build_display_source_toggle(session, previews: list) -> None:
     from components import connection_health
 
     uid = session.dwarf_uid
-    with ui.row().classes("items-center gap-2 w-full"):
+    with ui.row().classes("items-center gap-2 w-full obs-stream-toolbar"):
         ui.label(t("display_source_label")).classes("text-sm text-grey-7")
         toggle = ui.toggle(
             {_DISPLAY_STACKED: t("display_source_stacked"), _DISPLAY_LAST_FRAME: t("display_source_last_frame")},
@@ -368,6 +372,13 @@ def _build_display_source_toggle(session, previews: list) -> None:
 
     read_timer = ui.timer(2.0, _read_current)
     ui.timer(0.5, _read_current, once=True)
+
+
+def _toggle_empty_state(previews, empty_state) -> None:
+    """Show the idle hint only while both camera previews are collapsed."""
+    if empty_state is None:
+        return
+    empty_state.set_visibility(not any(bool(p.expansion.value) for p in previews))
 
 
 def build_camera_stream_section(session, show_links: bool = True) -> None:
@@ -451,6 +462,14 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
         for cfg in _CAMERAS
     ]
 
+    with ui.column().classes("obs-stream-empty-state") as empty_state:
+        ui.icon("travel_explore").classes("obs-stream-empty-icon")
+        ui.label(t("camera_stream_title")).classes("obs-stream-empty-title")
+        ui.label("Open Tele of Wide om livebeeld te tonen.").classes("obs-stream-empty-text")
+    _toggle_empty_state(previews, empty_state)
+    for preview in previews:
+        preview.empty_state = empty_state
+
     if show_links:
         _build_display_source_toggle(session, previews)   # with the full-screen button
 
@@ -461,6 +480,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                 rtsp_worker.stop_worker(preview.rtsp_url, preview)
                 preview.rtsp_started = False
                 preview.rtsp_image.set_source("")
+            _toggle_empty_state(previews, empty_state)
 
         preview.expansion.on_value_change(_on_expansion_change)
 
@@ -502,6 +522,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
         if _torn_down:
             return
         if not session.is_connected:
+            _toggle_empty_state(previews, empty_state)
             # Disconnected: release any RTSP worker still running
             # rather than leaving it spinning against a source that's
             # now unreachable anyway - and so it isn't still holding
@@ -539,6 +560,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                     preview.image.set_source(megastack_thumb)
                 continue
             if not preview.expansion.value:
+                _toggle_empty_state(previews, empty_state)
                 # This camera's panel is collapsed - release its own
                 # RTSP worker if it's still holding one, skip the rest
                 # (no point refreshing a preview nobody can see).
@@ -549,6 +571,7 @@ def build_camera_stream_section(session, show_links: bool = True) -> None:
                     preview.rtsp_image.set_source("")
                 continue
 
+            _toggle_empty_state(previews, empty_state)
             # Confirmed RTSP (1) -> embedded live preview.
             # Confirmed JPEG (2) or genuinely unknown (unset, including
             # right after a reconnect - see the module docstring above)

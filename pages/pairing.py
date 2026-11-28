@@ -55,6 +55,7 @@ from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 from device_provisioning import apply_site_to_ini, ensure_config_files, slugify
 from device_registry import add_device_entry
 from site_registry import SiteEntry
@@ -249,40 +250,48 @@ def build_pairing_page() -> None:
     def pairing_page() -> None:
         add_pwa_head_tags()
         apply_theme()
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
-            ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
-                "flat round"
-            )
-            ui.label(t("add_dwarf")).classes("text-xl")
-            ui.label(t("pairing_instructions")).classes("text-sm text-grey-6")
+        observatory_header("pairing")
+        # Observatory page shell. Pairing logic and callbacks remain unchanged.
+        with ui.column().classes("w-full obs-pair-workspace"):
+            with ui.row().classes("w-full obs-pair-toolbar items-center gap-3"):
+                ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")
+                ui.icon("bluetooth_searching").classes("obs-pair-toolbar-icon")
+                ui.label(t("add_dwarf")).classes("obs-pair-title")
 
-            device_name = ui.input(
-                t("device_name"), placeholder=t("device_name_placeholder")
-            ).classes("w-full")
-            ble_psd = ui.input(
-                t("bluetooth_password"), value="DWARF_12345678"
-            ).classes("w-full")
+            ui.label(t("pairing_instructions")).classes("obs-pair-intro")
 
-            # Site picks Wifi SSID/password for the BLE handoff below
-            # (and, once pairing succeeds, location/city_name too - see
-            # module docstring) - the "+" lets a first Site be created
-            # right here if none exist yet.
-            site_select, get_selected_site = site_picker()
+            with ui.element("div").classes("obs-pair-grid"):
+                with ui.column().classes("obs-pair-panel"):
+                    with ui.row().classes("items-center gap-2 obs-pair-panel-heading"):
+                        ui.icon("devices")
+                        ui.label(t("device_name"))
+                    device_name = ui.input(
+                        t("device_name"), placeholder=t("device_name_placeholder")
+                    ).classes("w-full")
+                    # A Site is the authoritative source for Wi-Fi and location.
+                    site_select, get_selected_site = site_picker()
 
-            status_label = ui.label("").classes("text-sm text-grey-6")
-            choice_container = ui.column().classes("w-full gap-1")
+                with ui.column().classes("obs-pair-panel"):
+                    with ui.row().classes("items-center gap-2 obs-pair-panel-heading"):
+                        ui.icon("bluetooth_searching")
+                        ui.label(t("bluetooth_password"))
+                    ble_psd = ui.input(
+                        t("bluetooth_password"), value="DWARF_12345678"
+                    ).classes("w-full")
+                    ui.label(t("pairing_known_limitation")).classes("obs-pair-note")
 
-            pair_button = ui.button(t("pair"), icon="bluetooth_searching")
-            pair_button.on(
-                "click",
-                lambda: _handle_pair(
-                    device_name.value,
-                    ble_psd.value,
-                    get_selected_site(),
-                    status_label,
-                    pair_button,
-                    choice_container,
-                ),
-            )
-
-            ui.label(t("pairing_known_limitation")).classes("text-xs text-grey-5 mt-2")
+            with ui.column().classes("obs-pair-actions"):
+                status_label = ui.label("").classes("obs-pair-status")
+                choice_container = ui.column().classes("w-full gap-2 obs-pair-choices")
+                pair_button = ui.button(t("pair"), icon="bluetooth_searching").classes("obs-pair-submit")
+                pair_button.on(
+                    "click",
+                    lambda: _handle_pair(
+                        device_name.value,
+                        ble_psd.value,
+                        get_selected_site(),
+                        status_label,
+                        pair_button,
+                        choice_container,
+                    ),
+                )

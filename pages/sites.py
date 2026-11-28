@@ -12,6 +12,7 @@ from components.geolocation import fetch_current_location
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 from site_registry import (
     SiteEntry,
     add_site_entry,
@@ -26,6 +27,7 @@ def build_sites_page() -> None:
     def sites_page() -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("sites")
 
         with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
             ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")

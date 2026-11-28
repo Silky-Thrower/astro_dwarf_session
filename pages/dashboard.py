@@ -26,6 +26,7 @@ from components.app_version import get_app_version
 from components.i18n import AVAILABLE_LANGUAGES, SUPPORTED_LANGUAGES, get_language, set_language, t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.observatory_shell import observatory_header
 
 
 def _open_device(dwarf_uid: str) -> None:
@@ -92,6 +93,42 @@ def build_dashboard_page() -> None:
     def dashboard_page() -> None:
         add_pwa_head_tags()
         apply_theme()
+        ui.add_css("""
+            /* ADS_UI_POLISH */
+            .ads-dashboard-footer { width: 100%; min-height: 54px; }
+            .ads-dashboard-footer .q-btn { border-radius: 12px; }
+            @media (max-width: 600px) {
+                .ads-dashboard-footer { min-height: 74px; padding-top: 8px; }
+                .ads-dashboard-footer .ads-brand { font-size: 17px; }
+            }
+        """)
+
+        # astro-dwarf-tablet-grid-v7: compact responsive cards on tablets.
+        ui.add_css("""
+            .astro-dwarf-tablet-grid-v7 {
+                display: grid !important;
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 20px !important;
+                align-items: start;
+                justify-items: start;
+            }
+            .astro-dwarf-tablet-grid-v7 > * {
+                min-width: 0;
+                max-width: 680px;
+                width: 100%;
+            }
+            @media (max-width: 849px) {
+                .astro-dwarf-tablet-grid-v7 {
+                    grid-template-columns: minmax(0, 1fr) !important;
+                }
+            }
+        """)
+        # astro-dashboard-v5: same background for the whole viewport, including below the footer.
+        ui.add_css("""
+.astro-dashboard-page { min-height: calc(100dvh - 24px); }
+.astro-dashboard-footer { margin-top: auto !important; padding-top: 12px; padding-bottom: 10px; min-height: 54px; }
+@media (max-width: 640px) { .astro-dashboard-page { min-height: calc(100dvh - 16px); } }
+""")
         manager = get_manager()
 
         # Grid layout: side-by-side cards once there are 2+ devices (2
@@ -127,10 +164,13 @@ def build_dashboard_page() -> None:
             else "max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px]"
         )
 
-        with ui.column().classes(f"w-full {container_width} mx-auto gap-3 p-4"):
-            with ui.row().classes("items-center justify-between w-full"):
-                ui.label(t("my_dwarfs")).classes("text-xl")
-                with ui.row().classes("items-center gap-1"):
+        with ui.column().classes("w-full max-w-none min-w-0 mx-auto gap-3 p-3 sm:p-4 lg:p-6").classes("astro-dashboard-page obs-workspace"):
+            observatory_header('dashboard')
+            with ui.row().classes("items-center justify-between w-full gap-2 flex-wrap obs-heading obs-command-header"):
+                with ui.column().classes("gap-0 obs-heading-copy"):
+                    ui.label("ASTRO DWARF SESSION").classes("obs-eyebrow")
+                    ui.label(t("my_dwarfs")).classes("text-xl obs-page-title")
+                with ui.row().classes("items-center gap-1 flex-wrap justify-end"):
                     # TODO: move this into a proper Settings page once one
                     # exists (see dwarfium-scope-archive's pattern in
                     # pages/astro_settings.py) - a bare toggle in the
@@ -157,7 +197,7 @@ def build_dashboard_page() -> None:
                         _switch_language(other)
 
                     if len(SUPPORTED_LANGUAGES) > 2:
-                        with ui.button(get_language().upper()).props("flat round dense").classes("text-xs"):
+                        with ui.button(get_language().upper()).props("flat round dense").classes("text-xs obs-language-button"):
                             with ui.menu():
                                 for code, name in AVAILABLE_LANGUAGES.items():
                                     ui.menu_item(
@@ -166,9 +206,9 @@ def build_dashboard_page() -> None:
                     elif len(SUPPORTED_LANGUAGES) == 2:
                         ui.button(get_language().upper(), on_click=_toggle_language).props(
                             "flat round dense"
-                        ).classes("text-xs")
+                        ).classes("text-xs obs-language-button")
                     ui.button(
-                        icon="add", on_click=lambda: ui.navigate.to("/pairing")
+                        icon="add_circle_outline", on_click=lambda: ui.navigate.to("/pairing")
                     ).props("flat round")
                     # No-Bluetooth manual config wizard (user-requested
                     # Sep 2026: Bleak sometimes fails to detect the BLE
@@ -177,13 +217,13 @@ def build_dashboard_page() -> None:
                     # inputs (IP/UID read off the DwarfLab app instead
                     # of a BLE scan) - see pages/manual_config.py.
                     ui.button(
-                        icon="wifi", on_click=lambda: ui.navigate.to("/manual-config")
+                        icon="wifi_find", on_click=lambda: ui.navigate.to("/manual-config")
                     ).props("flat round")
                     # Sites management (user-requested Sep 2026): Wifi +
                     # location profiles reusable across devices - see
                     # site_registry.py / pages/sites.py.
                     ui.button(
-                        icon="location_on", on_click=lambda: ui.navigate.to("/sites")
+                        icon="place", on_click=lambda: ui.navigate.to("/sites")
                     ).props("flat round")
                     # Connect All (user-requested Sep 2026): a single
                     # click to connect every currently-disconnected
@@ -194,11 +234,11 @@ def build_dashboard_page() -> None:
                     # command-slot guard pages/session.py's own per-
                     # device "Connect" button already goes through -
                     # see _handle_connect_all() below.
-                    connect_all_button = ui.button(icon="power", on_click=lambda: _handle_connect_all(connect_all_button))
+                    connect_all_button = ui.button(icon="power_settings_new", on_click=lambda: _handle_connect_all(connect_all_button))
                     connect_all_button.props("flat round")
                     connect_all_button.tooltip(t("connect_all"))
                     ui.button(
-                        icon="article", on_click=lambda: ui.navigate.to("/logs")
+                        icon="description", on_click=lambda: ui.navigate.to("/logs")
                     ).props("flat round")
                     theme_toggle_button()
 
@@ -209,7 +249,8 @@ def build_dashboard_page() -> None:
                 from components.status_banner import status_banner
                 status_banner(t("devices_not_loaded", count=len(BOOT_PROBLEMS)), kind="warning",
                               detail=" · ".join(BOOT_PROBLEMS))
-            cards_container = ui.grid(columns=columns).classes("w-full gap-3")
+            # astro-dashboard-v5: compact left-aligned cards; auto-fit by available width.
+            cards_container = ui.grid().classes("w-full astro-dwarf-tablet-grid-v7 obs-device-grid")
 
             # dwarf_uid -> DeviceCardView, kept for the lifetime of this
             # page so poll() below can update() them in place instead of
@@ -288,7 +329,7 @@ def build_dashboard_page() -> None:
             is_dark = app.storage.user.get("ui_mode") == "dark"
             logo_color = "#f5f5f5" if is_dark else "#1a1a1a"
 
-            with ui.row().classes("w-full items-center justify-center mt-2 relative"):
+            with ui.row().classes("ads-dashboard-footer w-full items-center justify-between gap-2 mt-3").classes("astro-dashboard-footer obs-footer"):
                 def _open_watch_qr() -> None:
                     with ui.dialog() as dialog, ui.card().classes("items-center"):
                         ui.label(t("watch_qr_title")).classes("text-base")
@@ -301,14 +342,14 @@ def build_dashboard_page() -> None:
                 # (user-requested Oct 2026)
                 version = get_app_version()
                 if version:
-                    ui.label(f"v{version}").classes("text-xs text-grey-6 absolute left-0")
+                    ui.label(f"v{version}").classes("text-xs text-grey-6 shrink-0")
 
-                ui.button(icon="qr_code_2", on_click=_open_watch_qr).props("flat round")
+                ui.button(icon="qr_code_scanner", on_click=_open_watch_qr).props("flat round")
 
                 ui.html(
                     'Dwarf<span style="color:#00c896">ium</span> Lite'
                 ).classes(
-                    "text-lg sm:text-2xl font-bold absolute right-0"
+                    "ads-brand text-lg sm:text-xl font-semibold whitespace-nowrap"
                 ).style(f"color:{logo_color}; font-variant-ligatures: none;")
 
             ui.timer(2.0, poll)

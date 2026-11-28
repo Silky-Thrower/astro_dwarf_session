@@ -26,6 +26,7 @@ from components.i18n import t
 from components.network_info import get_lan_port, get_local_ip
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 
 _POLL_INTERVAL_S = 3.0
 _TAIL_BYTES = 200_000  # ~last few thousand lines, generous but bounded
@@ -53,15 +54,16 @@ def build_logs_page() -> None:
     def logs_page() -> None:
         add_pwa_head_tags()
         apply_theme()
-        with ui.column().classes("w-full max-w-4xl mx-auto gap-3 p-4"):
-            with ui.row().classes("items-center justify-between w-full"):
+        observatory_header("logs")
+        with ui.column().classes("w-full obs-logs-workspace gap-3"):
+            with ui.row().classes("items-center justify-between w-full obs-logs-toolbar"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                     "flat round"
-                )
-                ui.label(t("logs_title")).classes("text-xl")
+                ).classes("obs-logs-back")
+                ui.label(t("logs_title")).classes("obs-logs-title")
                 ui.button(icon="refresh", on_click=lambda: _refresh()).props(
                     "flat round dense"
-                )
+                ).classes("obs-logs-refresh")
 
             # LAN access readout (user-requested Sep 2026): not tied to
             # any one Dwarf, so it lives here rather than the per-device
@@ -71,7 +73,7 @@ def build_logs_page() -> None:
             ip = get_local_ip()
             port = get_lan_port()
             ui.label(f"\U0001f4e1 LAN access: http://{ip}:{port}").classes(
-                "text-sm text-blue-600"
+                "obs-logs-lan"
             )
 
             log_path = my_logger.log_file
@@ -79,25 +81,25 @@ def build_logs_page() -> None:
                 ui.label(t("logs_disabled")).classes("text-grey-6")
                 return
             ui.label(t("logs_path", path=os.path.abspath(log_path))).classes(
-                "text-xs text-grey-5"
+                "obs-logs-path"
             )
 
-            with ui.row().classes("items-center gap-2 w-full"):
-                filter_input = ui.input(t("logs_filter_placeholder")).classes("flex-1").props("dense clearable")
-                autoscroll_cb = ui.checkbox(t("logs_autoscroll"), value=True)
+            with ui.row().classes("items-center gap-3 w-full obs-logs-filterbar"):
+                filter_input = ui.input(t("logs_filter_placeholder")).classes("flex-1 obs-logs-filter").props("outlined dense clearable")
+                autoscroll_cb = ui.checkbox(t("logs_autoscroll"), value=True).classes("obs-logs-autoscroll")
 
             log_area = ui.column().classes(
-                "w-full gap-0 bg-grey-9 text-grey-2 rounded p-2 overflow-auto"
-            ).style("height: 60vh; font-family: monospace; font-size: 12px;")
+                "w-full gap-0 obs-logs-console overflow-auto"
+            )
 
             def _line_color(line: str) -> str:
                 if " ERROR " in line or " - ERROR" in line:
-                    return "text-red-400"
+                    return "obs-log-error"
                 if " WARNING " in line:
-                    return "text-amber-400"
+                    return "obs-log-warning"
                 if " SUCCESS " in line:
-                    return "text-green-400"
-                return "text-grey-2"
+                    return "obs-log-success"
+                return "obs-log-default"
 
             def _refresh() -> None:
                 lines = _read_tail(log_path, _TAIL_BYTES)
@@ -109,9 +111,9 @@ def build_logs_page() -> None:
                 log_area.clear()
                 with log_area:
                     if not lines:
-                        ui.label(t("logs_empty")).classes("text-grey-5")
+                        ui.label(t("logs_empty")).classes("obs-logs-empty")
                     for line in lines:
-                        ui.label(line).classes(f"whitespace-pre-wrap {_line_color(line)}")
+                        ui.label(line).classes(f"obs-logs-line whitespace-pre-wrap {_line_color(line)}")
 
                 if autoscroll_cb.value:
                     ui.run_javascript(

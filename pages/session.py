@@ -59,6 +59,7 @@ from components.status_banner import status_banner
 from components.task_check import open_task_check
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 from device_registry import device_name
 
 # Dwarf uids with a user action currently in flight (connect/disconnect/
@@ -101,20 +102,18 @@ def _label_thread_for_device(session) -> None:
         register_thread_device_label(thread.ident, session.dwarf_uid)
 
 
-def _metric_card(label: str, value, unit: str, *, is_low: bool = False) -> None:
-    """is_low (user-requested Sep 2026, same threshold as components/
-    device_card.py's dashboard card - see its own _LOW_BATTERY_PCT/
-    _LOW_DISK_GB): red + a soft pulse instead of the normal grey, for
-    battery/free-storage specifically - "je n'ai pas vu qu'il ne
-    restait que 1 Go" was reported from the dashboard card, but this
-    page had the exact same gap, its own separate implementation."""
-    with ui.card().classes("flex-1 items-center"):
-        ui.label(label).classes(
-            "text-xs text-red-6 font-medium" if is_low else "text-xs text-grey-6"
-        )
-        ui.label(f"{value if value is not None else '\u2013'}{unit}").classes(
-            "text-lg font-medium text-red-6 animate-pulse" if is_low else "text-lg font-medium"
-        )
+def _metric_card(label: str, value, unit: str, *, icon: str = "monitoring", icon_class: str = "", is_low: bool = False) -> None:
+    """Compact telemetry card with a clean observatory-style icon."""
+    with ui.card().classes("obs-session-instrument"):
+        with ui.row().classes("items-center gap-3 no-wrap w-full obs-session-instrument-head"):
+            ui.icon(icon).classes(f"obs-session-instrument-icon {icon_class}")
+            with ui.column().classes("gap-1"):
+                ui.label(label).classes(
+                    "text-xs text-red-6 font-medium" if is_low else "text-xs text-grey-6"
+                )
+                ui.label(f"{value if value is not None else '\u2013'}{unit}").classes(
+                    "text-lg font-medium text-red-6 animate-pulse" if is_low else "text-lg font-medium text-white"
+                )
 
 
 # A closed page dialog is kept this long before being deleted: the
@@ -649,6 +648,7 @@ def build_session_page() -> None:
     def session_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("session")
         ui.page_title(f"Astro Dwarf Session - {dwarf_uid}")
         # Responsive width (user-requested Sep 2026: "une seconde taille
         # un peu plus large pour les ecrans larges" - same reasoning as
@@ -656,25 +656,23 @@ def build_session_page() -> None:
         # ALSO stuck at a fixed 448px regardless of screen size before
         # this).
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
-        ):
-            with ui.row().classes("items-center justify-between w-full"):
-                ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
-                    "flat round"
-                )
+            "w-full max-w-none mx-auto gap-3 obs-session-workspace"
+        ).style("width: 100%; max-width: none; margin-left: auto; margin-right: auto;"):  # obs-session-width-fix
+            with ui.row().classes("items-center justify-between w-full obs-session-menubar"):
+                ui.button("Dashboard", icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat no-caps")
                 ui.button(
                     t("open_programs"),
                     icon="list_alt",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/programs"),
                 ).props("flat")
                 ui.button(
-                    icon="photo_library",
+                    "Bestanden", icon="photo_library",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/explorer"),
-                ).props("flat round")
+                ).props("flat no-caps")
                 ui.button(
-                    icon="settings",
+                    "Instellingen", icon="settings",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/settings"),
-                ).props("flat round")
+                ).props("flat no-caps")
 
             # "Open in Dwarfium" (user-requested Sep 2026: cross-launch
             # links to the companion Dwarfium Scope Archive app) - only
@@ -783,7 +781,7 @@ def build_session_page() -> None:
                     connection_lost = session.is_connected and not connected
 
                     # --- Header: identity + connection state --------------
-                    with ui.row().classes("items-center gap-2 w-full"):
+                    with ui.row().classes("items-center gap-2 w-full obs-session-identity"):
                         ui.icon("satellite_alt").classes("text-2xl text-grey-6")
                         with ui.column().classes("gap-0 flex-1"):
                             name = device_name(session)
@@ -895,7 +893,7 @@ def build_session_page() -> None:
                             ).props("dense flat color=negative")
 
                     # --- Connection ------------------------------------------
-                    with ui.row().classes("w-full gap-2"):
+                    with ui.row().classes("w-full gap-2 obs-session-connection-actions"):
                         if connection_lost:
                             ui.button(
                                 t("reconnect"),
@@ -929,29 +927,22 @@ def build_session_page() -> None:
                                 ),
                             ).props("color=primary")
 
-                    # --- Hardware status --------------------------------------
+                    # Observatory: one four-instrument strip; rebuilt only as status data.
                     if session.is_connected:
-                        with ui.row().classes("w-full gap-2"):
+                        with ui.row().classes("w-full obs-session-instruments"):
                             battery = full_status.get("BatteryLevelDwarf")
-                            _metric_card(
-                                t("battery"), battery, "%",
-                                is_low=battery is not None and battery < 15,
-                            )
-                            _metric_card(
-                                t("temperature"),
-                                full_status.get("TemperatureLevelDwarf"),
-                                "\u00b0C",
-                            )
-                        with ui.row().classes("w-full gap-2"):
                             available = full_status.get("availableSizeDwarf")
                             total = full_status.get("totalSizeDwarf")
-                            _metric_card(
-                                t("free_storage"), available, "GB" if available else "",
-                                is_low=available is not None and available < 15,
-                            )
-                            _metric_card(
-                                t("total_storage"), total, "GB" if total else ""
-                            )
+                            _metric_card(t("battery"), battery, "%", icon="battery_full", icon_class="is-battery",
+                                         is_low=battery is not None and battery < 15)
+                            _metric_card(t("temperature"),
+                                         full_status.get("TemperatureLevelDwarf"), "\u00b0C",
+                                         icon="thermostat", icon_class="is-temperature")
+                            _metric_card(t("free_storage"), available,
+                                         "GB" if available else "", icon="sd_storage", icon_class="is-storage",
+                                         is_low=available is not None and available < 15)
+                            _metric_card(t("total_storage"), total,
+                                         "GB" if total else "", icon="storage", icon_class="is-storage-total")
 
                     # Actions (capture, lights, focus, calibration, EQ
                     # solving, reboot...) live in their own separate,
@@ -985,50 +976,70 @@ def build_session_page() -> None:
 
             session_view()
 
-            # Camera settings: a SEPARATE, non-auto-refreshing container
-            # (see components/camera_settings.py's module docstring) -
-            # rebuilt only right after a successful connect/reconnect,
-            # via refresh_camera_settings() below, not on every 2s poll
-            # tick like session_view.
-            camera_settings_container = ui.column().classes("w-full")
 
-            def refresh_camera_settings() -> None:
-                camera_settings_container.clear()
-                try:
-                    current_session = get_manager().get(dwarf_uid)
-                except KeyError:
-                    return
-                if current_session.is_connected:
-                    with camera_settings_container:
-                        build_camera_settings(current_session)
-
-            refresh_camera_settings()
-
-            # Actions (capture, lights, focus, calibration, EQ solving,
-            # reboot...): also built once, not on the 2s poll - see
-            # components/actions_section.py's module docstring for why
-            # (an expansion's collapsed/expanded state would otherwise
-            # reset every tick). Shown regardless of live connection
-            # state, same reasoning as the Program section below: a
-            # command just fails gracefully (device_busy/command_failed
-            # notification) if attempted while not actually connected.
-            #
-            # `session` is only in scope INSIDE session_view() above (a
-            # nested function) - not here, in session_page()'s own body -
-            # so it must be re-fetched locally, same pattern as
-            # refresh_camera_settings()/program_session below.
+            # Observatory session console: live view first, controls alongside.
+            # Built once outside the status refresh so open sections and form
+            # state stay stable while the telemetry above keeps polling.
             try:
                 actions_session = get_manager().get(dwarf_uid)
             except KeyError:
                 actions_session = None
-            if actions_session is not None:
-                build_actions_section(actions_session, refresh_session_view)
-                build_camera_stream_section(actions_session)
-                with ui.card().classes("w-full p-0"), ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
-                    build_motor_pad(actions_session)
 
-                    with ui.card().classes("w-full p-0 mt-2"), ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
-                        build_motor_position_tool(actions_session)
+            with ui.column().classes("w-full obs21-observation"):
+                with ui.row().classes("w-full obs21-section-heading items-center"):
+                    ui.icon("visibility", size="sm")
+                    with ui.column().classes("gap-0"):
+                        ui.label("LIVE OBSERVATIE").classes("obs21-overline")
+                        ui.label("Camerabeeld & bediening").classes("obs21-heading")
+
+                with ui.row().classes("w-full obs21-stage"):
+                    with ui.column().classes("obs21-stage-main"):
+                        with ui.column().classes("w-full obs21-panel obs21-stream-panel"):
+                            with ui.row().classes("items-center justify-between w-full obs21-panel-heading"):
+                                with ui.row().classes("items-center gap-2"):
+                                    ui.icon("videocam", size="sm")
+                                    with ui.column().classes("gap-0"):
+                                        ui.label("LIVE OBSERVATIE").classes("obs21-panel-kicker")
+                                        ui.label("Camerabeeld").classes("obs21-panel-title")
+                                ui.icon("live_tv", size="sm")
+                            if actions_session is not None:
+                                with ui.column().classes("w-full obs21-stream-body"):
+                                    build_camera_stream_section(actions_session)
+
+                    with ui.column().classes("obs21-stage-sidebar"):
+                        with ui.column().classes("w-full obs21-panel obs21-side-panel"):
+                            with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
+                                ui.icon("tune", size="sm")
+                                ui.label("Camera-instellingen").classes("obs21-side-title")
+                            camera_settings_container = ui.column().classes("w-full obs-session-camera-settings")
+
+                            def refresh_camera_settings() -> None:
+                                camera_settings_container.clear()
+                                try:
+                                    current_session = get_manager().get(dwarf_uid)
+                                except KeyError:
+                                    return
+                                if current_session.is_connected:
+                                    with camera_settings_container:
+                                        build_camera_settings(current_session)
+
+                            refresh_camera_settings()
+
+                        if actions_session is not None:
+                            with ui.column().classes("w-full obs21-panel obs21-side-panel"):
+                                with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
+                                    ui.icon("gamepad", size="sm")
+                                    ui.label("Opname & toestel").classes("obs21-side-title")
+                                build_actions_section(actions_session, refresh_session_view)
+
+                            with ui.column().classes("w-full obs21-panel obs21-side-panel"):
+                                with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
+                                    ui.icon("open_with", size="sm")
+                                    ui.label("Positionering").classes("obs21-side-title")
+                                with ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
+                                    build_motor_pad(actions_session)
+                                    with ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
+                                        build_motor_position_tool(actions_session)
 
             # --- Shooting schedule (on device) — user-reported
             # (Sep 2026): no visibility anywhere in the UI into
@@ -1167,7 +1178,8 @@ def build_session_page() -> None:
                         ),
                     ).props("dense flat")
 
-            shooting_schedule_view()
+            with ui.column().classes("w-full obs20-schedule"):
+                shooting_schedule_view()
 
             # Counts kept by a View / Check run elsewhere (Program page,
             # another tab): this list is built once, so it follows the
@@ -1193,7 +1205,13 @@ def build_session_page() -> None:
             except KeyError:
                 program_session = None
             if program_session is not None:
-                build_program_section(program_session)
+                with ui.column().classes("w-full obs-session-program-panel obs20-program"):
+                    with ui.row().classes("w-full items-center gap-2 obs20-section-heading"):
+                        ui.icon("play_circle", size="sm")
+                        with ui.column().classes("gap-0"):
+                            ui.label("AUTOMATISERING").classes("obs20-overline")
+                            ui.label("Programma uitvoeren").classes("obs20-heading")
+                    build_program_section(program_session)
 
             def refresh_view_and_camera_settings() -> None:
                 if page_client.is_deleted:

@@ -20,6 +20,7 @@ from components.device_card import DeviceCardView
 from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme, theme_toggle_button
+from components.observatory_shell import observatory_header
 
 
 def _open_device(dwarf_uid: str) -> None:
@@ -31,6 +32,7 @@ def build_watch_dashboard_page() -> None:
     def watch_dashboard_page() -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("watch_dashboard")
         manager = get_manager()
 
         initial_count = len(manager.all())

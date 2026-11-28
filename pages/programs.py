@@ -15,6 +15,10 @@ import os
 import uuid
 from datetime import datetime
 
+from urllib.parse import quote as _quote_mosaic_uid
+
+from urllib.parse import quote as _quote_schedule_uid
+
 from nicegui import run, ui
 
 from dwarf_python_api.lib.dwarf_session import get_manager
@@ -30,6 +34,7 @@ from components.session_dirs import session_dirs_for
 from components.task_check import open_task_check, program_task
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 from device_registry import name_and_uid
 
 
@@ -80,6 +85,7 @@ def build_programs_page() -> None:
     def programs_page(dwarf_uid: str) -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("programs")
         ui.page_title(f"Programs - {dwarf_uid}")
         try:
             session = get_manager().get(dwarf_uid)
@@ -93,26 +99,17 @@ def build_programs_page() -> None:
         # ALSO stuck at a fixed 448px regardless of screen size before
         # this).
         with ui.column().classes(
-            "w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl 2xl:max-w-[900px] mx-auto gap-3 p-4"
-        ):
-            with ui.row().classes("w-full items-center gap-2"):
+            "w-full max-w-none mx-auto gap-3 obs-programs-workspace"
+        ).style("width: 100%; max-width: none; margin-inline: auto;"):
+            with ui.row().classes("w-full items-center gap-2 obs-programs-toolbar"):
                 ui.button(
                     icon="arrow_back",
                     on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}"),
                 ).props("flat round")
-                # Milky Way mosaic planner (user-requested Sep 2026) -
-                # a standalone page (components/api_routes.py's
-                # /mosaic-planner-{lang}), not tied to this dwarf_uid at
-                # all - it has its own device picker - so this is just a
-                # convenience jump-off point from wherever a program
-                # would be sent to, not a per-device link. No real i18n
-                # system in that standalone file yet (user-requested
-                # Sep 2026: "deux version _fr _en... suivant la langue
-                # on ouvre le bon lien") - two full HTML copies, picked
-                # here from the app's OWN current language setting.
+                # The planner shares the app shell and opens for this DWARF.
                 ui.button(
                     icon="grid_view",
-                    on_click=lambda: ui.navigate.to(f"/mosaic-planner-{get_language()}", new_tab=True),
+                    on_click=lambda: ui.navigate.to("/mosaic-planner?dwarf_uid=" + _quote_mosaic_uid(dwarf_uid, safe="")),
                 ).props("flat round").tooltip(t("mosaic_planner_link"))
                 # Combined "local programs + native on-device schedule"
                 # page (components/api_routes.py's /Program-{lang} route,
@@ -125,7 +122,7 @@ def build_programs_page() -> None:
                 # making the person pick it again on the new page.
                 ui.button(
                     icon="event_note",
-                    on_click=lambda: ui.navigate.to(f"/Program-{get_language()}/{dwarf_uid}", new_tab=True),
+                    on_click=lambda: ui.navigate.to("/program-schedule?dwarf_uid=" + _quote_schedule_uid(dwarf_uid, safe="")),
                 ).props("flat round").tooltip(t("program_page_link"))
                 ui.space()
                 # Variable stars, optional (user-requested Oct 2026): turns
@@ -160,19 +157,19 @@ def build_programs_page() -> None:
             # that determines which device Scripts/Results/relaunch
             # apply to, would otherwise be completely invisible to the
             # user. Shown explicitly here so it's never a guess.
-            ui.label(t("programs_title")).classes("text-xl")
-            ui.label(name_and_uid(session)).classes("text-sm text-grey-6 -mt-2")
+            ui.label(t("programs_title")).classes("text-xl obs-programs-title")
+            ui.label(name_and_uid(session)).classes("text-sm text-grey-6 -mt-2 obs-programs-device")
 
-            with ui.tabs().classes("w-full") as tabs:
+            with ui.tabs().classes("w-full obs-programs-tabs").props("mobile-arrows outside-arrows align=left") as tabs:
                 editor_tab = ui.tab(t("tab_editor"))
                 scripts_tab = ui.tab(t("tab_scripts"))
                 results_tab = ui.tab(t("tab_results"))
                 schedule_tab = ui.tab(t("tab_schedule"))
 
-            with ui.tab_panels(tabs, value=editor_tab).classes("w-full"):
+            with ui.tab_panels(tabs, value=editor_tab).classes("w-full obs-programs-content"):
 
                 # --- Editor -----------------------------------------------
-                with ui.tab_panel(editor_tab):
+                with ui.tab_panel(editor_tab).classes("obs-programs-editor-panel"):
                     # Import (point B): load a program JSON regardless of
                     # which device it was originally created for/by -
                     # unlike Scripts' load_for_edit(), which only ever
@@ -200,7 +197,7 @@ def build_programs_page() -> None:
                         on_upload=handle_import,
                     ).props("accept=.json").classes("w-full")
 
-                    editor_container = ui.column().classes("w-full")
+                    editor_container = ui.column().classes("w-full obs-programs-form-body obs28-form")
 
                     def render_editor(initial: dict | None = None) -> None:
                         editor_container.clear()
@@ -217,7 +214,7 @@ def build_programs_page() -> None:
                     render_editor()
 
                 # --- Scripts (ToDo queue) ----------------------------------
-                with ui.tab_panel(scripts_tab):
+                with ui.tab_panel(scripts_tab).classes("obs-programs-list-panel"):
                     with ui.row().classes("items-center justify-between w-full"):
                         ui.label(t("scheduler_armed_label")).classes("text-sm")
                         ui.switch(
@@ -307,7 +304,7 @@ def build_programs_page() -> None:
                     render_scripts()
 
                 # --- Results (Done/Error) ----------------------------------
-                with ui.tab_panel(results_tab):
+                with ui.tab_panel(results_tab).classes("obs-programs-list-panel"):
                     results_container = ui.column().classes("w-full gap-2")
 
                     def load_result_for_edit(filepath: str) -> None:
@@ -600,7 +597,7 @@ def build_programs_page() -> None:
                     render_results()
 
                 # --- Native Schedule (on-device, module 13) ----------------
-                with ui.tab_panel(schedule_tab):
+                with ui.tab_panel(schedule_tab).classes("obs-programs-schedule-panel"):
                     build_schedule_editor(session)
 
             # Refresh Scripts/Results when switching to them, in case a

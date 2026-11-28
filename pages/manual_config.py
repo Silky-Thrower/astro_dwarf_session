@@ -37,6 +37,7 @@ from components.i18n import t
 from components.pwa import add_pwa_head_tags
 from components.site_picker import site_picker
 from components.theme import apply_theme
+from components.observatory_shell import observatory_header
 from device_provisioning import (DEFAULT_BLE_PSD, DEVICE_MODELS, ManualDeviceInput, read_device_identity,
                                  write_manual_config)
 from device_registry import add_device_entry
@@ -48,79 +49,90 @@ def build_manual_config_page() -> None:
                            dwarfium_id: str = "", dwarfium_base_url: str = "") -> None:
         add_pwa_head_tags()
         apply_theme()
+        observatory_header("manual_config")
 
-        with ui.column().classes("w-full max-w-md mx-auto gap-3 p-4"):
-            ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")
-            ui.label(t("manual_config_title")).classes("text-xl")
-            ui.label(t("manual_config_hint")).classes("text-sm text-grey-6")
+        with ui.column().classes("w-full obs-manual-workspace gap-3"):
+            with ui.row().classes("w-full obs-manual-toolbar items-center gap-3"):
+                ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props("flat round")
+                ui.icon("settings_input_antenna").classes("obs-manual-toolbar-icon")
+                ui.label(t("manual_config_title")).classes("obs-manual-title")
+            ui.label(t("manual_config_hint")).classes("obs-manual-intro")
+            with ui.element("div").classes("obs-manual-grid"):
+                with ui.column().classes("obs-manual-panel obs-manual-device"):
+                    with ui.row().classes("items-center gap-2 obs-manual-panel-heading"):
+                        ui.icon("devices")
+                        ui.label(t("device_name"))
+                    device_name = ui.input(
+                        t("device_name"), value=name, placeholder=t("device_name_placeholder")
+                    ).classes("w-full")
+                    model_select = ui.select(
+                        DEVICE_MODELS, value=model if model in DEVICE_MODELS else DEVICE_MODELS[0],
+                        label=t("manual_config_model"),
+                    ).classes("w-full")
 
-            device_name = ui.input(
-                t("device_name"), value=name, placeholder=t("device_name_placeholder")
-            ).classes("w-full")
-            model_select = ui.select(
-                DEVICE_MODELS, value=model if model in DEVICE_MODELS else DEVICE_MODELS[0],
-                label=t("manual_config_model"),
-            ).classes("w-full")
+                    # The "+" next to the dropdown lets a first Site be created
+                    # right here, without leaving the page - a Site must exist
+                    # before a device can be configured, but that no longer
+                    # means a forced detour to /sites first.
+                    site_select, get_selected_site = site_picker()
 
-            # The "+" next to the dropdown lets a first Site be created
-            # right here, without leaving the page - a Site must exist
-            # before a device can be configured, but that no longer
-            # means a forced detour to /sites first.
-            site_select, get_selected_site = site_picker()
+                with ui.column().classes("obs-manual-panel obs-manual-network"):
+                    with ui.row().classes("items-center gap-2 obs-manual-panel-heading"):
+                        ui.icon("wifi")
+                        ui.label(t("manual_config_ip"))
+                    ui.label(t("manual_config_ip_hint")).classes("text-xs text-grey-6")
+                    with ui.row().classes("w-full items-center no-wrap gap-2"):
+                        ip_input = ui.input(t("manual_config_ip"), value=ip).classes("flex-1")
+                        read_button = ui.button(t("manual_config_read"), icon="wifi_find").props("flat no-caps")
+                        identify_button = ui.button(icon="flare").props("flat round").tooltip(t("identify_button"))
+                    uid_input = ui.input(t("manual_config_uid")).classes("w-full")
 
-            ui.label(t("manual_config_ip_hint")).classes("text-xs text-grey-6")
-            with ui.row().classes("w-full items-center no-wrap gap-2"):
-                ip_input = ui.input(t("manual_config_ip"), value=ip).classes("flex-1")
-                read_button = ui.button(t("manual_config_read"), icon="wifi_find").props("flat no-caps")
-                identify_button = ui.button(icon="flare").props("flat round").tooltip(t("identify_button"))
-            uid_input = ui.input(t("manual_config_uid")).classes("w-full")
+                    async def read_from_dwarf(quiet: bool = False) -> bool:
+                        """UID + model from the Dwarf at the IP typed in."""
+                        address = ip_input.value.strip()
+                        if not address:
+                            if not quiet:
+                                ui.notify(t("manual_config_ip_first"), type="warning")
+                            return False
+                        read_button.props("loading")
+                        try:
+                            info = await run.io_bound(read_device_identity, address)
+                        finally:
+                            read_button.props(remove="loading")
+                        if not info:
+                            if not quiet:
+                                ui.notify(t("manual_config_no_answer", ip=address), type="warning", multi_line=True)
+                            return False
+                        uid_input.value = info["uid"]
+                        if info["model"]:
+                            model_select.value = info["model"]
+                        if not device_name.value.strip():
+                            device_name.value = info["uid"]
+                        ui.notify(t("manual_config_read_ok", uid=info["uid"]), type="positive")
+                        return True
 
-            async def read_from_dwarf(quiet: bool = False) -> bool:
-                """UID + model from the Dwarf at the IP typed in."""
-                address = ip_input.value.strip()
-                if not address:
-                    if not quiet:
-                        ui.notify(t("manual_config_ip_first"), type="warning")
-                    return False
-                read_button.props("loading")
-                try:
-                    info = await run.io_bound(read_device_identity, address)
-                finally:
-                    read_button.props(remove="loading")
-                if not info:
-                    if not quiet:
-                        ui.notify(t("manual_config_no_answer", ip=address), type="warning", multi_line=True)
-                    return False
-                uid_input.value = info["uid"]
-                if info["model"]:
-                    model_select.value = info["model"]
-                if not device_name.value.strip():
-                    device_name.value = info["uid"]
-                ui.notify(t("manual_config_read_ok", uid=info["uid"]), type="positive")
-                return True
+                    read_button.on_click(read_from_dwarf)
 
-            read_button.on_click(read_from_dwarf)
+                    async def identify_dwarf() -> None:
+                        """Its ring light flashes: the right Dwarf, with several on?"""
+                        if not ip_input.value.strip():
+                            ui.notify(t("manual_config_ip_first"), type="warning")
+                            return
+                        from components.identify import identify_and_notify
+                        identify_button.props("loading")
+                        try:
+                            await identify_and_notify(ip_input.value.strip())
+                        finally:
+                            identify_button.props(remove="loading")
 
-            async def identify_dwarf() -> None:
-                """Its ring light flashes: the right Dwarf, with several on?"""
-                if not ip_input.value.strip():
-                    ui.notify(t("manual_config_ip_first"), type="warning")
-                    return
-                from components.identify import identify_and_notify
-                identify_button.props("loading")
-                try:
-                    await identify_and_notify(ip_input.value.strip())
-                finally:
-                    identify_button.props(remove="loading")
+                    identify_button.on_click(identify_dwarf)
+                    if ip:      # opened with the IP (Dwarfium-Hub): the rest from the Dwarf, if it answers
+                        ui.timer(0.5, lambda: read_from_dwarf(quiet=True), once=True)
+                    ble_psd_input = ui.input(t("bluetooth_password"), value=DEFAULT_BLE_PSD).classes(
+                        "w-full"
+                    )
 
-            identify_button.on_click(identify_dwarf)
-            if ip:      # opened with the IP (Dwarfium-Hub): the rest from the Dwarf, if it answers
-                ui.timer(0.5, lambda: read_from_dwarf(quiet=True), once=True)
-            ble_psd_input = ui.input(t("bluetooth_password"), value=DEFAULT_BLE_PSD).classes(
-                "w-full"
-            )
-
-            status_label = ui.label("").classes("text-sm")
+            status_label = ui.label("").classes("obs-manual-status")
 
             async def handle_save() -> None:
                 if not device_name.value.strip():
@@ -180,4 +192,4 @@ def build_manual_config_page() -> None:
                 ui.notify(t("manual_config_success", device_name=data.device_name), type="positive")
                 ui.navigate.to("/")
 
-            ui.button(t("settings_save"), icon="save", on_click=handle_save).props("color=primary")
+            ui.button(t("settings_save"), icon="save", on_click=handle_save).props("color=primary").classes("obs-manual-save")

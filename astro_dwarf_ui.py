@@ -19,6 +19,7 @@ import argparse
 import asyncio
 import logging
 import os
+import secrets
 import socket
 import sys
 import pathlib
@@ -183,6 +184,35 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _storage_secret() -> str:
+    """Stable per-installation NiceGUI signing secret, never stored in the repo."""
+    override = os.environ.get("DWARFIUM_STORAGE_SECRET", "").strip()
+    if override:
+        return override
+
+    config_base = pathlib.Path(os.environ.get("LOCALAPPDATA") or pathlib.Path.home() / ".config")
+    secret_path = config_base / "DwarfiumLite" / "storage_secret"
+    secret_path.parent.mkdir(parents=True, exist_ok=True)
+
+    try:
+        existing = secret_path.read_text(encoding="utf-8").strip()
+        if existing:
+            return existing
+    except FileNotFoundError:
+        pass
+
+    generated = secrets.token_urlsafe(48)
+    try:
+        with secret_path.open("x", encoding="utf-8") as secret_file:
+            secret_file.write(generated)
+        return generated
+    except FileExistsError:
+        existing = secret_path.read_text(encoding="utf-8").strip()
+        if existing:
+            return existing
+        raise RuntimeError(f"Empty NiceGUI storage secret: {secret_path}")
+
+
 def main() -> None:
     args = parse_args()
 
@@ -341,7 +371,7 @@ def main() -> None:
         app.native.start_args['storage_path'] = str(_webview_base / ".nicegui" / "webview")
         ui.run(
             title="Astro Dwarf Session",
-            storage_secret="astro_dwarf_session_key_change_me",  # TODO: move to a .env
+            storage_secret=_storage_secret(),
             native=not args.no_native,
             window_size=(1024, 815),
             host=args.host,
@@ -353,12 +383,13 @@ def main() -> None:
         app.native.start_args['private_mode'] = False
         ui.run(
             title="Astro Dwarf Session",
-            storage_secret="astro_dwarf_session_key_change_me",  # TODO: move to a .env
+            storage_secret=_storage_secret(),
             native=not args.no_native,
             host=args.host,
             port=PORT,
             reconnect_timeout=20,
-            reload=False,
+            reload=True,
+            uvicorn_reload_dirs="pages,components",
         )
 
 

@@ -49,9 +49,9 @@ _DEVICE_TYPE_ICONS = {
     # 2026), not manufacturer product photos - no copyright concern,
     # served locally from astro_dwarf_ui/images/ via
     # app.add_static_files("/images", ...) in astro_dwarf_ui.py.
-    "2": ("D II", "Dwarf II", "dwarf2.png"),
-    "3": ("D 3", "Dwarf 3", "dwarf3.png"),
-    "5": ("Mini", "Dwarf Mini", "dwarf_mini.png"),
+    "2": ("D II", "Dwarf II", "dwarf_2.webp"),
+    "3": ("D 3", "Dwarf 3", "dwarf_3.webp"),
+    "5": ("Mini", "Dwarf Mini", "dwarf_mini.webp"),
 }
 
 
@@ -109,7 +109,51 @@ _LOW_BATTERY_PCT = 15
 _LOW_DISK_GB = 15
 
 
-def _apply_warning_style(icon: ui.icon, label: ui.label, is_low: bool) -> None:
+
+
+def _telemetry_svg(kind: str, charging: bool = False) -> str:
+    """Lokale SVG-lijniconen, geschikt voor light/dark mode."""
+    paths = {
+        "battery": (
+            '<rect x="2" y="7" width="18" height="10" rx="2"/>'
+            '<path d="M22 11v2"/>'
+            '<path d="M6 10v4 M10 10v4 M14 10v4"/>'
+        ),
+        "charging": (
+            '<rect x="2" y="7" width="18" height="10" rx="2"/>'
+            '<path d="M22 10v4"/>'
+            '<path d="M13 2L7 13h5l-1 9 7-13h-5l1-7Z" '
+            'transform="translate(-1.5 0)" '
+            'fill="#FACC15" stroke="#CA8A04" stroke-width="0.6" '
+            'stroke-linejoin="round"/>'
+        ),
+        "temperature": (
+            '<g transform="translate(0 -1.5) scale(0.88 0.88)" '
+            'transform-origin="13px 12px">'
+            '<path d="M10 14.5V5a3 3 0 0 1 6 0v9.5a5 5 0 1 1-6 0Z"/>'
+            '<path d="M13 9v8"/>'
+            '</g>'
+        ),
+        "storage": (
+            '<rect x="3" y="4" width="18" height="16" rx="3"/>'
+            '<path d="M3 12h18"/>'
+            '<path d="M7 16h.01 M11 16h.01"/>'
+        ),
+    }
+
+    selected = "charging" if kind == "battery" and charging else kind
+
+
+    return (
+        "<svg xmlns='http://www.w3.org/2000/svg' "
+        "width='22' height='22' viewBox='0 0 24 24' "
+        "fill='none' stroke='currentColor' stroke-width='1.8' "
+        "stroke-linecap='round' stroke-linejoin='round' "
+        "aria-hidden='true'>"
+        + paths[selected] + "</svg>"
+    )
+
+def _apply_warning_style(icon: ui.html, label: ui.label, is_low: bool, normal_color: str = 'text-grey-6') -> None:
     """Red + a soft pulse on both the icon and its value when below a
     safety threshold, back to the normal grey otherwise - called for
     battery AND disk, in BOTH the idle and active-session layouts (4
@@ -124,7 +168,7 @@ def _apply_warning_style(icon: ui.icon, label: ui.label, is_low: bool) -> None:
         icon.classes(replace=f"text-red-6 animate-pulse {_INFO_ICON_CLASSES}")
         label.classes(replace=f"text-red-6 font-medium animate-pulse {_INFO_TEXT_CLASSES}")
     else:
-        icon.classes(replace=f"text-grey-6 {_INFO_ICON_CLASSES}")
+        icon.classes(replace=f"{normal_color} {_INFO_ICON_CLASSES}")
         label.classes(replace=f"text-grey-7 {_INFO_TEXT_CLASSES}")
 
 
@@ -180,14 +224,14 @@ class DeviceCardView:
         self._thumbnail: ui.image | None = None
         self._stall_label: ui.label | None = None
 
-        with ui.card().classes("w-full cursor-pointer").on(
+        with ui.card().classes("w-full max-w-[680px] cursor-pointer rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200 astro-device-card obs-device-card").on(
             "click", lambda: on_open(self.dwarf_uid)
         ) as self.card:
             # The name's block never wider than the card (user-reported Oct
             # 2026: on a phone "DWARF3_3C2E2A · 192.168.1.93" ran out of it) -
             # the buttons still go under it when the card is narrow
-            with ui.row().classes("items-center justify-between w-full"):
-                with ui.row().classes("items-center gap-2 min-w-0 max-w-full no-wrap"):
+            with ui.row().classes("items-start justify-between w-full gap-3 obs-device-header"):
+                with ui.row().classes("items-start gap-2 min-w-0 max-w-full no-wrap"):
                     ui.icon("satellite_alt").classes("text-2xl text-grey-6 shrink-0")
                     with ui.column().classes("gap-0 min-w-0 flex-1"):
                         # truncate (user-reported Sep 2026: a long device
@@ -212,7 +256,7 @@ class DeviceCardView:
                         # Display order: stopPropagation so the menu button
                         # doesn't open the device (the menu itself is
                         # rendered outside the card)
-                        with ui.button(icon="swap_vert").props("flat round dense size=sm").classes(
+                        with ui.button(icon="swap_vert_circle").props("flat round dense size=sm").classes(
                             "text-grey-6"
                         ).tooltip(t("device_order")).on(
                             "click", js_handler="(e) => e.stopPropagation()"
@@ -232,7 +276,7 @@ class DeviceCardView:
                                             ui.label(t(label))
                     # Identify: its ring light flashes (several Dwarfs on the
                     # table); stopPropagation: not the card's own click
-                    ui.button(icon="flare").props("flat round dense size=sm").classes(
+                    ui.button(icon="highlight").props("flat round dense size=sm").classes(
                         "text-grey-6"
                     ).tooltip(t("identify_button")).on(
                         "click",
@@ -269,7 +313,7 @@ class DeviceCardView:
             # (user-asked Oct 2026: a hung DWARF 3 read "Capture in progress
             # 141/500" all night) - see components/capture_stall.py
             self._stall_label = ui.label("").classes(
-                "w-full text-sm font-medium text-orange-9 bg-orange-1 rounded px-2 py-1"
+                "w-full text-sm font-medium text-orange-900 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2"
             )
             self._stall_label.set_visibility(False)
             # "Mission control" row (user-requested Sep 2026: monitor
@@ -295,9 +339,9 @@ class DeviceCardView:
             #   view's right-hand column, just with the icon shrunk down
             #   since the camera has taken over the large left-hand
             #   spot.
-            with ui.row().classes("items-center gap-3 w-full") as self._info_row:
+            with ui.row().classes("items-center gap-3 w-full obs-device-info") as self._info_row:
                 with ui.row().classes(
-                    "flex-wrap justify-center sm:justify-start items-center text-center sm:text-left gap-3 w-full"
+                    "flex-wrap sm:flex-nowrap justify-start items-center text-left gap-4 w-full"
                 ) as self._disconnected_content:
                     self._disconnected_icon = ui.image("").classes(_LARGE_VISUAL_CLASSES).props(
                         "fit=contain"
@@ -307,7 +351,7 @@ class DeviceCardView:
                     )
                 with ui.column().classes("gap-2 w-full") as self._idle_content:
                     with ui.row().classes(
-                        "flex-wrap justify-center sm:justify-between items-center gap-3 w-full"
+                        "flex-wrap justify-center sm:justify-start items-center gap-3 w-full"
                     ):
                         self._idle_icon = ui.image("").classes(_LARGE_VISUAL_CLASSES).props(
                             "fit=contain"
@@ -320,26 +364,26 @@ class DeviceCardView:
                         # far right in that wider case, so no ml-auto needed
                         # here anymore.
                         with ui.column().classes(
-                            "gap-2 items-center sm:items-end"
+                            "gap-3 items-start justify-center astro-telemetry obs-telemetry"
                         ) as self._idle_info_column:
                             self._idle_name_label = ui.label("").classes(
-                                f"font-medium text-grey-8 {_INFO_TEXT_CLASSES}"
+                                f"font-semibold text-slate-700 {_INFO_TEXT_CLASSES}"
                             )
                             with ui.row().classes("items-center gap-1"):
-                                self._idle_battery_icon = ui.icon("battery_full").classes(
-                                    f"text-grey-6 {_INFO_ICON_CLASSES}"
+                                self._idle_battery_icon = ui.html(_telemetry_svg("battery"), sanitize=False).classes(
+                                    f"text-emerald-600 {_INFO_ICON_CLASSES}"
                                 )
                                 self._idle_battery_label = ui.label("").classes(
                                     f"text-grey-7 {_INFO_TEXT_CLASSES}"
                                 )
                             with ui.row().classes("items-center gap-1"):
-                                ui.icon("thermostat").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
+                                ui.html(_telemetry_svg("temperature"), sanitize=False).classes(f"text-amber-500 {_INFO_ICON_CLASSES}")
                                 self._idle_temperature_label = ui.label("").classes(
                                     f"text-grey-7 {_INFO_TEXT_CLASSES}"
                                 )
                             with ui.row().classes("items-center gap-1"):
-                                self._idle_disk_icon = ui.icon("sd_card").classes(
-                                    f"text-grey-6 {_INFO_ICON_CLASSES}"
+                                self._idle_disk_icon = ui.html(_telemetry_svg("storage"), sanitize=False).classes(
+                                    f"text-sky-600 {_INFO_ICON_CLASSES}"
                                 )
                                 self._idle_disk_label = ui.label("").classes(
                                     f"text-grey-7 {_INFO_TEXT_CLASSES}"
@@ -382,27 +426,27 @@ class DeviceCardView:
                     with ui.row().classes("items-center gap-3 flex-wrap") as self._info_column:
                         _device_type_badge(session)
                         with ui.row().classes("items-center gap-1"):
-                            self._battery_icon = ui.icon("battery_full").classes(
-                                f"text-grey-6 {_INFO_ICON_CLASSES}"
+                            self._battery_icon = ui.html(_telemetry_svg("battery"), sanitize=False).classes(
+                                f"text-emerald-600 {_INFO_ICON_CLASSES}"
                             )
                             self._battery_label = ui.label("").classes(
                                 f"text-grey-7 {_INFO_TEXT_CLASSES}"
                             )
                         with ui.row().classes("items-center gap-1"):
-                            ui.icon("thermostat").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
+                            ui.html(_telemetry_svg("temperature"), sanitize=False).classes(f"text-amber-500 {_INFO_ICON_CLASSES}")
                             self._temperature_label = ui.label("").classes(
                                 f"text-grey-7 {_INFO_TEXT_CLASSES}"
                             )
                         with ui.row().classes("items-center gap-1"):
-                            self._disk_icon = ui.icon("sd_card").classes(
-                                f"text-grey-6 {_INFO_ICON_CLASSES}"
+                            self._disk_icon = ui.html(_telemetry_svg("storage"), sanitize=False).classes(
+                                f"text-sky-600 {_INFO_ICON_CLASSES}"
                             )
                             self._disk_label = ui.label("").classes(
                                 f"text-grey-7 {_INFO_TEXT_CLASSES}"
                             )
             # Only this small container is ever cleared/rebuilt, and
             # only when the banner's structural kind changes.
-            self._banner_slot = ui.column().classes("w-full gap-0")
+            self._banner_slot = ui.column().classes("w-full gap-0 astro-card-status obs-status-slot obs-status")
             if hidden:
                 # Header only (name, IP, status dot)
                 self._info_row.set_visibility(False)
@@ -495,12 +539,11 @@ class DeviceCardView:
             # the first GET_DEVICE_STATE_INFO response after connecting
             # - falls back to the plain battery icon meanwhile, same as
             # when it's confirmed False.
-            self._idle_battery_icon.props(
-                f"name={'battery_charging_full' if full_status.get('IsCharging') else 'battery_full'}"
-            )
+            self._idle_battery_icon.set_content(_telemetry_svg("battery", charging=bool(full_status.get("IsCharging"))))
             _apply_warning_style(
                 self._idle_battery_icon, self._idle_battery_label,
                 battery is not None and battery < _LOW_BATTERY_PCT,
+                normal_color='text-green-6',
             )
             temperature = full_status.get("TemperatureLevelDwarf")
             self._idle_temperature_label.set_text(
@@ -516,6 +559,7 @@ class DeviceCardView:
             _apply_warning_style(
                 self._idle_disk_icon, self._idle_disk_label,
                 available is not None and available < _LOW_DISK_GB,
+                normal_color='text-light-blue-6',
             )
             run_state = scheduler_runner.get_run_state(self.dwarf_uid)
             if run_state is not None and run_state.finished_ok is not None:
@@ -539,12 +583,11 @@ class DeviceCardView:
             battery = full_status.get("BatteryLevelDwarf")
             self._battery_label.set_text(f"{battery}%" if battery is not None else "")
             # Same charging-icon reasoning as the idle layout above.
-            self._battery_icon.props(
-                f"name={'battery_charging_full' if full_status.get('IsCharging') else 'battery_full'}"
-            )
+            self._battery_icon.set_content(_telemetry_svg("battery", charging=bool(full_status.get("IsCharging"))))
             _apply_warning_style(
                 self._battery_icon, self._battery_label,
                 battery is not None and battery < _LOW_BATTERY_PCT,
+                normal_color='text-green-6',
             )
             temperature = full_status.get("TemperatureLevelDwarf")
             self._temperature_label.set_text(
@@ -560,6 +603,7 @@ class DeviceCardView:
             _apply_warning_style(
                 self._disk_icon, self._disk_label,
                 available is not None and available < _LOW_DISK_GB,
+                normal_color='text-light-blue-6',
             )
 
             # active_session is already True here (this branch is only
