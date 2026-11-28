@@ -1,5 +1,32 @@
 # Changelog
 
+## [3.2.8] - 2026-11-25
+
+  ### Add
+    Remove a Dwarf from the configuration
+    After swapping a Dwarf for another, the old one stayed on the dashboard with no way to remove it.
+    The Settings page of each Dwarf now ends with a "Remove this Dwarf" button, asked to confirm. It disconnects the Dwarf if needed, takes it out of the dashboard and of devices.json, and forgets what the app kept for it (hidden flag and position, pending schedule).
+    Its config files stay on the disk and nothing is changed on the Dwarf itself, so it can be paired again later.
+
+## [3.2.7] - 2026-11-07
+
+  ### Add
+    Sessions ended while the app was stopped are now verified more reliably. When the app was closed or the PC froze during a capture, a session that finished on the Dwarf could still be filed as failed if fewer images were taken than planned. The app now also checks that the Dwarf saved its final stacked file (a .fits for a single target, a .zip for a mosaic) and that it is complete. If it is, the session is filed as completed, with the actual count shown (for example “ended at 504/540”). If the file is missing or truncated, it is still filed as an error.
+
+  ### BugFix
+    Full-screen live view now works for mosaics
+    Previously, no image was shown during a mosaic capture. The view now looks up which panel is currently being shot and displays that panel's latest stacked image. It also refreshes only when a new image has actually been stacked, not on every photo taken, so you see the result of the stacking rather than a raw frame.
+
+    Total imaging time in the album is now accurate
+    The duration shown for a session was calculated from every frame taken, including those rejected during stacking. It now counts only the stacked frames, so it reflects the real integration time. For example, 130 stacked frames of 45 s now show 1 h 37 min instead of 2 h 16 min.
+
+    Completed mosaics are no longer filed as failed after a restart
+    When the app was restarted or disconnected during a mosaic and then resumed following the capture, the Dwarf finished all 220 images but the program was still moved to "Error". The app was comparing the target against the current panel's count instead of the mosaic's total. It now uses the total, so a finished mosaic correctly goes to "Done". The same fix applies when the app reconnects after a network drop.
+
+    Program files no longer show outdated mosaic and image-count info
+    Resumed or re-run programs could keep the "mosaic" flag and image count from an earlier run, which led to wrong details on the Results cards. These values are now cleared when a run starts and recalculated when a capture is resumed or finalized.
+
+
 ## [3.2.6] - 2026-10-17
   ### Add
     ### Eclipsing binaries: your own elements for a star
@@ -197,6 +224,24 @@
     treated as secure") - the page says so and shows the address; iPhone: the Bluefy browser (no Web Bluetooth in
     Safari). Close the official app first: the Dwarf takes one Bluetooth connection.
   ### BugFix
+    ### Explorer: an image downloaded from a phone
+    (user-reported Nov 2026: the download of a stacked image didn't work on a phone) With the app in its window on
+    the PC, a download asked from a phone opened the Save dialog on the PC and saved the image there. Whether the
+    click comes from the app's window is now asked to the page itself: from a phone or any browser, the browser's
+    own download.
+    ### A stopped megastack said stopped
+    (user's log, Nov 2026) The Dwarf stopped the megastack at once (its task STOPPING, then over), answering the stop
+    40 s later - the app waited for a STOPPED state it never sends, and said after 90 s "the Dwarf still reports it
+    running". The task's end as reported is now enough.
+    ### The app no longer freezes while the Dwarf is busy (megastack)
+    (user-reported Nov 2026: the app hardly answered during a megastack) The Watch page read the camera's settings
+    from the Dwarf's HTTP API on each 2 s refresh, in the app's own loop: the busy Dwarf answering in 5 s (timeout),
+    the whole app froze, on every screen. Read in the background now, at most every 30 s, not during a megastack.
+    ### A megastack can be stopped
+    (user-reported Nov 2026: not sure it could be stopped) Stopping a megastack program now sends the Dwarf its stop
+    command (CMD_ASTRO_STOP_RESTACKED) and follows its task until it ends - before, the app only stopped following it
+    and the Dwarf went on stacking. The stop is seen within a second (not at the next 15 s poll). Needs
+    dwarf_python_api's perform_stop_restack(); without it, as before.
     ### Full-screen live view: the running capture's image
     (user-reported Nov 2026: the image hard to see during a session, its stacked.jpg seen over FTP) The view looked
     for the capture's folder in the Dwarf's album, which lists a capture once it ended: the previous capture of the
