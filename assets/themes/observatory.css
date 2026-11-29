@@ -670,3 +670,79 @@ body.body--dark .ads-camera-expansion .q-item__section--avatar {
 body.body--dark .ads-camera-links .q-btn {
     color: #9bc9eb;
 }
+
+
+/* Observatory application forms */
+
+.ads-form-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ads-form-section {
+    background: rgba(45, 105, 150, .035);
+    border: 1px solid #d3e0ea;
+    border-radius: 10px;
+}
+
+.ads-form-title,
+.ads-form-section-title {
+    color: #19354d !important;
+    font-weight: 650;
+}
+
+.ads-form-section-icon,
+.ads-form-refresh {
+    color: #37799d !important;
+}
+
+.ads-form-field.q-field--outlined .q-field__control {
+    border-radius: 8px;
+}
+
+.ads-form-field.q-field--outlined .q-field__control::before {
+    border-color: #bccfdf;
+}
+
+.ads-form-field .q-field__label {
+    color: #526b80;
+}
+
+body.body--dark .ads-form-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-form-section {
+    background: #132438;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-form-title,
+body.body--dark .ads-form-section-title {
+    color: #e8f5ff !important;
+}
+
+body.body--dark .ads-form-section-icon,
+body.body--dark .ads-form-refresh {
+    color: #64d9f8 !important;
+}
+
+body.body--dark .ads-form-field .q-field__control {
+    background: #101e2c;
+}
+
+body.body--dark .ads-form-field.q-field--outlined .q-field__control::before {
+    border-color: #36536a;
+}
+
+body.body--dark .ads-form-field .q-field__label {
+    color: #a5bbd0;
+}
+
+body.body--dark .ads-form-field .q-field__native,
+body.body--dark .ads-form-field .q-field__input {
+    color: #e8f5ff;
+}
