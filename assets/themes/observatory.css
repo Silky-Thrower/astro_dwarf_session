@@ -746,3 +746,71 @@ body.body--dark .ads-form-field .q-field__native,
 body.body--dark .ads-form-field .q-field__input {
     color: #e8f5ff;
 }
+
+
+/* Observatory device controls */
+
+.ads-action-expansion .q-expansion-item__content {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-action-btn {
+    padding: 8px 12px;
+    border: 1px solid #cbdce8;
+    border-radius: 8px;
+    background: rgba(45, 105, 150, .045);
+    color: #28546f;
+}
+
+.ads-action-btn:hover {
+    background: rgba(45, 105, 150, .12);
+    border-color: #8bafc9;
+}
+
+.ads-action-danger {
+    color: #b83242 !important;
+    border-color: #e4b2ba;
+    background: #fff1f3;
+}
+
+.ads-motor-direction {
+    border-radius: 10px;
+    background: #edf4f8;
+    color: #37799d;
+}
+
+.ads-motor-stop {
+    border-radius: 10px;
+}
+
+body.body--dark .ads-action-btn {
+    background: #142437;
+    border-color: #29485f;
+    color: #c4dfef;
+}
+
+body.body--dark .ads-action-btn:hover {
+    background: #203b53;
+    border-color: #42677f;
+}
+
+body.body--dark .ads-action-danger {
+    background: #48252d;
+    border-color: #81404b;
+    color: #ffb4bd !important;
+}
+
+body.body--dark .ads-motor-direction {
+    background: #203b53;
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-motor-stop {
+    background: #a83242 !important;
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-motor-position-actions .text-negative {
+    color: #ff8585 !important;
+}
