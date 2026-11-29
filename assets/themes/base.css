@@ -127,3 +127,60 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+
+/* ==========================================================
+   Device cards - shared theme-independent structure
+   ========================================================== */
+
+.ads-device-card {
+    min-width: 0;
+    max-width: 100%;
+    container-type: inline-size;
+    container-name: ads-device-card;
+}
+
+.ads-device-card-header {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.ads-device-card-identity {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ads-device-card-identity > * {
+    min-width: 0;
+}
+
+.ads-device-card-actions {
+    flex-wrap: wrap;
+    max-width: 100%;
+}
+
+.ads-device-card-content,
+.ads-device-card-disconnected,
+.ads-device-card-idle,
+.ads-device-card-active,
+.ads-device-card-telemetry,
+.ads-device-card-status {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ads-device-card-telemetry {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Respond to actual card width, not screen width */
+@container ads-device-card (max-width: 360px) {
+    .ads-device-card-idle-layout {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .ads-device-card-idle .ads-device-card-telemetry {
+        align-items: center;
+    }
+}

@@ -62,3 +62,6 @@ __pycache__/
 /dist
 /sync_backups
 /AstroDwarfUI-unknown
+
+# Rotated error logs
+*.err.old
