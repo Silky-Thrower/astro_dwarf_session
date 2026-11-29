@@ -777,3 +777,94 @@
     min-width: 0;
     max-width: 100%;
 }
+
+
+/* Shared application shell */
+
+.ads-shell-page {
+    width: 100%;
+    max-width: 1600px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-shell,
+.ads-shell-toolbar {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-shell-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+}
+
+.ads-shell-navigation,
+.ads-shell-preferences {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ads-shell-button {
+    min-height: 36px;
+    max-width: 100%;
+}
+
+.ads-shell-button .block {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ads-shell-page .mosaic-planner,
+.ads-shell-page .dwarf-program-schedule {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+@container adspage (max-width: 480px) {
+    .ads-shell-toolbar {
+        padding: 6px;
+    }
+
+    .ads-shell-navigation,
+    .ads-shell-preferences {
+        width: 100%;
+    }
+}
+
+
+/* Programs page tools */
+
+.ads-programs-page {
+    min-width: 0;
+}
+
+.ads-programs-tools {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    gap: 8px;
+}
+
+.ads-programs-feature-toggle {
+    flex-shrink: 0;
+}
+
+.ads-programs-page .q-tab-panels,
+.ads-programs-page .q-tab-panel {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}

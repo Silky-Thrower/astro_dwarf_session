@@ -59,3 +59,12 @@
     margin-inline: 0;
     box-sizing: border-box;
 }
+
+
+/* Full width application shell */
+
+.ads-shell-page {
+    max-width: none;
+    width: 100%;
+    padding: 12px;
+}

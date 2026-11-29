@@ -973,3 +973,33 @@ body.body--dark .ads-session .ads-panel-head {
 body.body--dark .ads-session .ads-instrument-label {
     color: #a5bbd0 !important;
 }
+
+
+/* Observatory application shell */
+
+.ads-shell-toolbar {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-shell-button {
+    border-radius: 8px;
+    color: #37799d;
+}
+
+.ads-shell-button:hover {
+    background: rgba(55, 121, 157, .10);
+}
+
+body.body--dark .ads-shell-button {
+    color: #c4dfef;
+}
+
+body.body--dark .ads-shell-button:hover {
+    background: #203b53;
+}
+
+body.body--dark .ads-shell-preferences .q-btn {
+    color: #9bc9eb;
+}
