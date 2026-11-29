@@ -434,3 +434,49 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+
+/* Shared camera preview structure */
+
+.ads-camera-card,
+.ads-camera-expansion,
+.ads-camera-preview {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-camera-image {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 128px;
+    height: auto;
+    box-sizing: border-box;
+}
+
+.ads-camera-links {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}
+
+.ads-camera-links .q-field {
+    min-width: 0;
+}
+
+.ads-camera-links .q-btn {
+    flex-shrink: 0;
+}
+
+@container adspage (max-width: 480px) {
+    .ads-camera-links {
+        gap: 4px;
+    }
+
+    .ads-camera-links .q-field {
+        flex-basis: 100%;
+    }
+}

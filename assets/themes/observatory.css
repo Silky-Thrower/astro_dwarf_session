@@ -620,3 +620,53 @@ body.body--dark .ads-instrument-card .ads-instrument-label {
 body.body--dark .ads-instrument-card.is-warning {
     border-color: #81404b;
 }
+
+
+/* Observatory camera previews */
+
+.ads-camera-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.ads-camera-expansion .q-item {
+    min-height: 48px;
+}
+
+.ads-camera-expansion .q-expansion-item__content {
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-camera-preview {
+    gap: 6px;
+}
+
+.ads-camera-image {
+    background: #050a12;
+    border: 1px solid rgba(80, 145, 190, .25);
+    border-radius: 8px;
+}
+
+.ads-camera-links {
+    padding-top: 4px;
+}
+
+body.body--dark .ads-camera-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-camera-expansion .q-item {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-camera-expansion .q-item__section--avatar {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-camera-links .q-btn {
+    color: #9bc9eb;
+}
