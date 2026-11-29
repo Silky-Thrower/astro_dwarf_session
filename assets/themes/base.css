@@ -184,3 +184,45 @@
         align-items: center;
     }
 }
+
+
+/* Telemetry icons - shared component structure */
+.ads-telemetry-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 1.3em;
+    height: 1.3em;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.ads-telemetry-material {
+    font-size: 1em;
+}
+
+.ads-telemetry-vector {
+    display: none;
+    width: 100%;
+    height: 100%;
+}
+
+.ads-telemetry-vector svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.ads-battery-bolt {
+    display: none;
+}
+
+.ads-telemetry-battery.is-charging .ads-battery-bars {
+    display: none;
+}
+
+.ads-telemetry-battery.is-charging .ads-battery-bolt {
+    display: block;
+}

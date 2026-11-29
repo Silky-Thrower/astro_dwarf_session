@@ -230,3 +230,45 @@ body.body--dark .ads-device-card .text-grey-8 {
     transition: none;
   }
 }
+
+
+/* Observatory telemetry presentation */
+.ads-telemetry-icon {
+    width: 1.45em;
+    height: 1.45em;
+}
+
+.ads-telemetry-icon .ads-telemetry-material {
+    display: none;
+}
+
+.ads-telemetry-icon .ads-telemetry-vector {
+    display: block;
+}
+
+.ads-telemetry-battery:not(.text-red-6) {
+    color: #26965b !important;
+}
+
+.ads-telemetry-temperature {
+    color: #c58022 !important;
+}
+
+.ads-telemetry-storage:not(.text-red-6) {
+    color: var(--ads-accent) !important;
+}
+
+body.body--dark .ads-telemetry-battery:not(.text-red-6) {
+    color: #60d887 !important;
+}
+
+body.body--dark .ads-telemetry-temperature {
+    color: #ffb347 !important;
+}
+
+.ads-battery-bolt {
+    fill: #facc15;
+    stroke: #ca8a04;
+    stroke-width: .6;
+    stroke-linejoin: round;
+}

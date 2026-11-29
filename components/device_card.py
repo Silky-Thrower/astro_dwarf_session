@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Callable
 
 from nicegui import ui
+from components.telemetry_icons import TelemetryIcon
 
 from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 from dwarf_python_api.lib.dwarf_session import DwarfSession
@@ -109,7 +110,7 @@ _LOW_BATTERY_PCT = 15
 _LOW_DISK_GB = 15
 
 
-def _apply_warning_style(icon: ui.icon, label: ui.label, is_low: bool) -> None:
+def _apply_warning_style(icon: TelemetryIcon, label: ui.label, is_low: bool) -> None:
     """Red + a soft pulse on both the icon and its value when below a
     safety threshold, back to the normal grey otherwise - called for
     battery AND disk, in BOTH the idle and active-session layouts (4
@@ -326,19 +327,19 @@ class DeviceCardView:
                                 f"font-medium text-grey-8 {_INFO_TEXT_CLASSES}"
                             )
                             with ui.row().classes("items-center gap-1"):
-                                self._idle_battery_icon = ui.icon("battery_full").classes(
+                                self._idle_battery_icon = TelemetryIcon("battery").classes(
                                     f"text-grey-6 {_INFO_ICON_CLASSES}"
                                 )
                                 self._idle_battery_label = ui.label("").classes(
                                     f"text-grey-7 {_INFO_TEXT_CLASSES}"
                                 )
                             with ui.row().classes("items-center gap-1"):
-                                ui.icon("thermostat").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
+                                TelemetryIcon("temperature").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
                                 self._idle_temperature_label = ui.label("").classes(
                                     f"text-grey-7 {_INFO_TEXT_CLASSES}"
                                 )
                             with ui.row().classes("items-center gap-1"):
-                                self._idle_disk_icon = ui.icon("sd_card").classes(
+                                self._idle_disk_icon = TelemetryIcon("storage").classes(
                                     f"text-grey-6 {_INFO_ICON_CLASSES}"
                                 )
                                 self._idle_disk_label = ui.label("").classes(
@@ -382,19 +383,19 @@ class DeviceCardView:
                     with ui.row().classes("ads-device-card-telemetry items-center gap-3 flex-wrap") as self._info_column:
                         _device_type_badge(session)
                         with ui.row().classes("items-center gap-1"):
-                            self._battery_icon = ui.icon("battery_full").classes(
+                            self._battery_icon = TelemetryIcon("battery").classes(
                                 f"text-grey-6 {_INFO_ICON_CLASSES}"
                             )
                             self._battery_label = ui.label("").classes(
                                 f"text-grey-7 {_INFO_TEXT_CLASSES}"
                             )
                         with ui.row().classes("items-center gap-1"):
-                            ui.icon("thermostat").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
+                            TelemetryIcon("temperature").classes(f"text-grey-6 {_INFO_ICON_CLASSES}")
                             self._temperature_label = ui.label("").classes(
                                 f"text-grey-7 {_INFO_TEXT_CLASSES}"
                             )
                         with ui.row().classes("items-center gap-1"):
-                            self._disk_icon = ui.icon("sd_card").classes(
+                            self._disk_icon = TelemetryIcon("storage").classes(
                                 f"text-grey-6 {_INFO_ICON_CLASSES}"
                             )
                             self._disk_label = ui.label("").classes(
