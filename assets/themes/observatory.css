@@ -193,11 +193,7 @@ body.body--dark .ads-device-card {
   );
 }
 
-body.body--dark .ads-device-card .text-grey-6,
-body.body--dark .ads-device-card .text-grey-7,
-body.body--dark .ads-device-card .text-grey-8 {
-  color: var(--astro-muted) !important;
-}
+
 
 /* Responsive astronomical branding */
 @media (max-width: 849px) {
@@ -232,10 +228,59 @@ body.body--dark .ads-device-card .text-grey-8 {
 }
 
 
-/* Observatory telemetry presentation */
+/* ==========================================================
+   Observatory - device card visual refinement
+   ========================================================== */
+
+.ads-device-card-idle-layout {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(12px, 3cqw, 28px);
+}
+
+.ads-device-card-idle-layout > .q-img {
+    width: clamp(100px, 40cqw, 200px);
+    height: auto;
+    max-width: 100%;
+    flex-shrink: 0;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.ads-device-card-idle .ads-device-card-telemetry {
+    align-items: flex-start;
+    min-width: 0;
+    gap: 9px;
+}
+
+.ads-device-card .ads-device-card-telemetry
+.q-label:not(.text-red-6) {
+    color: var(--astro-text) !important;
+    font-weight: 550;
+    line-height: 1.4;
+}
+
+.ads-device-card .ads-device-card-telemetry
+.q-label.text-red-6 {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+.ads-device-card-telemetry .font-medium {
+    font-weight: 750;
+}
+
+.ads-device-card-identity .text-grey-6 {
+    color: var(--astro-muted) !important;
+}
+
+
+/* Telemetry presentation */
+
 .ads-telemetry-icon {
     width: 1.45em;
     height: 1.45em;
+    flex-shrink: 0;
 }
 
 .ads-telemetry-icon .ads-telemetry-material {
@@ -246,29 +291,137 @@ body.body--dark .ads-device-card .text-grey-8 {
     display: block;
 }
 
-.ads-telemetry-battery:not(.text-red-6) {
-    color: #26965b !important;
+/* Theme-controlled telemetry colors */
+
+:root {
+    --ads-telemetry-battery-color: #21834f;
+    --ads-telemetry-temperature-color: #b36b12;
+    --ads-telemetry-storage-color: #007ba4;
+    --ads-telemetry-warning-color: #dc2626;
+}
+
+body.body--dark {
+    --ads-telemetry-battery-color: #60d887;
+    --ads-telemetry-temperature-color: #ffb347;
+    --ads-telemetry-storage-color: #64d9f8;
+    --ads-telemetry-warning-color: #ff7272;
+}
+
+.ads-telemetry-battery {
+    --ads-telemetry-color: var(--ads-telemetry-battery-color);
 }
 
 .ads-telemetry-temperature {
-    color: #c58022 !important;
+    --ads-telemetry-color: var(--ads-telemetry-temperature-color);
 }
 
-.ads-telemetry-storage:not(.text-red-6) {
-    color: var(--ads-accent) !important;
+.ads-telemetry-storage {
+    --ads-telemetry-color: var(--ads-telemetry-storage-color);
 }
 
-body.body--dark .ads-telemetry-battery:not(.text-red-6) {
-    color: #60d887 !important;
+.ads-device-card .ads-telemetry-icon.text-red-6 {
+    --ads-telemetry-color: var(--ads-telemetry-warning-color);
 }
 
-body.body--dark .ads-telemetry-temperature {
-    color: #ffb347 !important;
+/* Apply colors directly to the SVG geometry */
+
+.ads-device-card .ads-telemetry-icon
+.ads-telemetry-vector svg {
+    color: var(--ads-telemetry-color) !important;
+    stroke: var(--ads-telemetry-color) !important;
 }
 
-.ads-battery-bolt {
-    fill: #facc15;
-    stroke: #ca8a04;
+.ads-device-card .ads-telemetry-icon
+.ads-telemetry-vector svg :is(rect, path, circle, line, g) {
+    stroke: var(--ads-telemetry-color) !important;
+}
+
+/* Charging bolt remains yellow */
+
+.ads-device-card .ads-telemetry-vector svg .ads-battery-bolt {
+    fill: #facc15 !important;
+    stroke: #ca8a04 !important;
     stroke-width: .6;
     stroke-linejoin: round;
+}
+
+/* Preserve critical telemetry warnings */
+
+.ads-device-card-telemetry .text-red-6 {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+/* Dark-mode status banners */
+
+body.body--dark .ads-device-card-status .bg-green-1,
+body.body--dark .ads-device-card-status .bg-green-50,
+body.body--dark .ads-device-card-status .bg-emerald-50 {
+    background: #153c34 !important;
+    color: #9aebbc !important;
+    border: 1px solid #28654e;
+}
+
+body.body--dark .ads-device-card-status .bg-blue-50 {
+    background: #17354e !important;
+    color: #b4e2ff !important;
+    border: 1px solid #315b7c;
+}
+
+body.body--dark .ads-device-card-status .bg-orange-1,
+body.body--dark .ads-device-card-status .bg-orange-50 {
+    background: #473321 !important;
+    color: #ffd29a !important;
+    border: 1px solid #795730;
+}
+
+body.body--dark .ads-device-card-status .bg-red-1,
+body.body--dark .ads-device-card-status .bg-red-50 {
+    background: #48252d !important;
+    color: #ffb4bd !important;
+    border: 1px solid #81404b;
+}
+
+/* Dashboard header and branding */
+
+.ads-dashboard {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-banner {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-banner-brand {
+    width: 100%;
+    min-width: 0;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-pageheader {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-dashboard .ads-pageheader > .q-row {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Compact cards on small containers */
+
+@container ads-device-card (max-width: 360px) {
+    .ads-device-card-idle-layout {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .ads-device-card-idle .ads-device-card-telemetry {
+        align-items: flex-start;
+    }
 }
