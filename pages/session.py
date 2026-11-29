@@ -59,6 +59,11 @@ from components.status_banner import status_banner
 from components.task_check import open_task_check
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.telemetry_icons import TelemetryIcon
+from components.telemetry_warnings import (
+    is_low_battery,
+    is_low_storage,
+)
 from components.themes import section_panel, theme_banner
 from device_registry import device_name
 
@@ -102,19 +107,49 @@ def _label_thread_for_device(session) -> None:
         register_thread_device_label(thread.ident, session.dwarf_uid)
 
 
-def _metric_card(label: str, value, unit: str, *, is_low: bool = False) -> None:
-    """is_low (user-requested Sep 2026, same threshold as components/
-    device_card.py's dashboard card - see its own _LOW_BATTERY_PCT/
-    _LOW_DISK_GB): red + a soft pulse instead of the normal grey, for
-    battery/free-storage specifically - "je n'ai pas vu qu'il ne
-    restait que 1 Go" was reported from the dashboard card, but this
-    page had the exact same gap, its own separate implementation."""
-    with ui.card().classes("flex-1 items-center min-w-[8rem]"):
-        ui.label(label).classes(
-            "text-xs text-red-6 font-medium" if is_low else "text-xs text-grey-6"
+def _metric_card(
+    label: str,
+    value,
+    unit: str,
+    *,
+    kind: str,
+    is_low: bool = False,
+    charging: bool = False,
+) -> None:
+    """Render a theme-aware telemetry instrument."""
+
+    card_classes = (
+        "ads-instrument-card items-center"
+        + (" is-warning" if is_low else "")
+    )
+
+    with ui.card().classes(card_classes):
+        icon = TelemetryIcon(
+            kind,
+            "ads-instrument-icon "
+            + (
+                "text-red-6 animate-pulse"
+                if is_low else "text-grey-6"
+            ),
         )
-        ui.label(f"{value if value is not None else '\u2013'}{unit}").classes(
-            "text-lg font-medium text-red-6 animate-pulse" if is_low else "text-lg font-medium"
+
+        if kind == "battery":
+            icon.set_charging(charging)
+
+        display = str(value) if value is not None else "\u2013"
+
+        if value is not None and unit:
+            display += (
+                f" {unit}" if unit == "GB" else unit
+            )
+
+        ui.label(display).classes(
+            "ads-instrument-value text-lg font-medium"
+            + (" text-red-6 animate-pulse" if is_low else "")
+        )
+
+        ui.label(label).classes(
+            "ads-instrument-label text-xs text-grey-6"
         )
 
 
@@ -961,21 +996,26 @@ def build_session_page() -> None:
                             battery = full_status.get("BatteryLevelDwarf")
                             _metric_card(
                                 t("battery"), battery, "%",
-                                is_low=battery is not None and battery < 15,
+                                kind="battery",
+                                is_low=is_low_battery(battery),
+                                charging=bool(full_status.get("IsCharging")),
                             )
                             _metric_card(
                                 t("temperature"),
                                 full_status.get("TemperatureLevelDwarf"),
                                 "\u00b0C",
+                                kind="temperature",
                             )
                             available = full_status.get("availableSizeDwarf")
                             total = full_status.get("totalSizeDwarf")
                             _metric_card(
-                                t("free_storage"), available, "GB" if available else "",
-                                is_low=available is not None and available < 15,
+                                t("free_storage"), available, "GB",
+                                kind="storage",
+                                is_low=is_low_storage(available),
                             )
                             _metric_card(
-                                t("total_storage"), total, "GB" if total else ""
+                                t("total_storage"), total, "GB",
+                                kind="storage",
                             )
 
                     # Actions (capture, lights, focus, calibration, EQ

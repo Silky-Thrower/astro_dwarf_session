@@ -19,6 +19,12 @@ from typing import Callable
 
 from nicegui import ui
 from components.telemetry_icons import TelemetryIcon
+from components.telemetry_warnings import (
+    LOW_BATTERY_PCT,
+    LOW_DISK_GB,
+    is_low_battery,
+    is_low_storage,
+)
 
 from dwarf_python_api.get_config_data import config_to_dwarf_id_str
 from dwarf_python_api.lib.dwarf_session import DwarfSession
@@ -106,8 +112,8 @@ _INFO_ICON_CLASSES = "text-sm md:text-base xl:text-lg 2xl:text-xl"
 # low battery/disk are exactly the kind of thing easy to miss glancing
 # at a card full of same-colour text, especially checking in on an
 # overnight run half-asleep).
-_LOW_BATTERY_PCT = 15
-_LOW_DISK_GB = 15
+_LOW_BATTERY_PCT = LOW_BATTERY_PCT
+_LOW_DISK_GB = LOW_DISK_GB
 
 
 def _apply_warning_style(icon: TelemetryIcon, label: ui.label, is_low: bool) -> None:
@@ -501,7 +507,7 @@ class DeviceCardView:
             )
             _apply_warning_style(
                 self._idle_battery_icon, self._idle_battery_label,
-                battery is not None and battery < _LOW_BATTERY_PCT,
+                is_low_battery(battery),
             )
             temperature = full_status.get("TemperatureLevelDwarf")
             self._idle_temperature_label.set_text(
@@ -516,7 +522,7 @@ class DeviceCardView:
             )
             _apply_warning_style(
                 self._idle_disk_icon, self._idle_disk_label,
-                available is not None and available < _LOW_DISK_GB,
+                is_low_storage(available),
             )
             run_state = scheduler_runner.get_run_state(self.dwarf_uid)
             if run_state is not None and run_state.finished_ok is not None:
@@ -545,7 +551,7 @@ class DeviceCardView:
             )
             _apply_warning_style(
                 self._battery_icon, self._battery_label,
-                battery is not None and battery < _LOW_BATTERY_PCT,
+                is_low_battery(battery),
             )
             temperature = full_status.get("TemperatureLevelDwarf")
             self._temperature_label.set_text(
@@ -560,7 +566,7 @@ class DeviceCardView:
             )
             _apply_warning_style(
                 self._disk_icon, self._disk_label,
-                available is not None and available < _LOW_DISK_GB,
+                is_low_storage(available),
             )
 
             # active_session is already True here (this branch is only

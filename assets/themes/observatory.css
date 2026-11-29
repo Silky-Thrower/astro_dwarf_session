@@ -319,26 +319,26 @@ body.body--dark {
     --ads-telemetry-color: var(--ads-telemetry-storage-color);
 }
 
-.ads-device-card .ads-telemetry-icon.text-red-6 {
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon.text-red-6 {
     --ads-telemetry-color: var(--ads-telemetry-warning-color);
 }
 
 /* Apply colors directly to the SVG geometry */
 
-.ads-device-card .ads-telemetry-icon
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon
 .ads-telemetry-vector svg {
     color: var(--ads-telemetry-color) !important;
     stroke: var(--ads-telemetry-color) !important;
 }
 
-.ads-device-card .ads-telemetry-icon
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-icon
 .ads-telemetry-vector svg :is(rect, path, circle, line, g) {
     stroke: var(--ads-telemetry-color) !important;
 }
 
 /* Charging bolt remains yellow */
 
-.ads-device-card .ads-telemetry-vector svg .ads-battery-bolt {
+:is(.ads-device-card, .ads-instrument-card) .ads-telemetry-vector svg .ads-battery-bolt {
     fill: #facc15 !important;
     stroke: #ca8a04 !important;
     stroke-width: .6;
@@ -568,4 +568,55 @@ body.body--dark .ads-session-connection-actions .q-btn.bg-negative {
 
 body.body--dark .ads-session-connection-actions .q-btn.text-negative .q-icon {
     color: inherit !important;
+}
+
+
+/* Observatory telemetry instruments */
+
+.ads-instrument-card {
+    background: #ffffff;
+    border: 1px solid #cbdce8;
+    border-radius: 12px;
+    box-shadow: none;
+    gap: 8px;
+}
+
+.ads-instrument-card .ads-instrument-icon {
+    font-size: 1.75rem;
+}
+
+.ads-instrument-value {
+    color: #19354d;
+    font-size: clamp(1.2rem, 2cqw, 1.6rem);
+    font-weight: 650;
+}
+
+.ads-instrument-card .ads-instrument-label {
+    color: #526b80 !important;
+    font-size: .8rem;
+}
+
+.ads-instrument-card.is-warning {
+    border-color: var(--ads-telemetry-warning-color);
+}
+
+.ads-instrument-card.is-warning .ads-instrument-value {
+    color: var(--ads-telemetry-warning-color) !important;
+}
+
+body.body--dark .ads-instrument-card {
+    background: #172839;
+    border-color: #29485f;
+}
+
+body.body--dark .ads-instrument-value {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-instrument-card .ads-instrument-label {
+    color: #a5bbd0 !important;
+}
+
+body.body--dark .ads-instrument-card.is-warning {
+    border-color: #81404b;
 }
