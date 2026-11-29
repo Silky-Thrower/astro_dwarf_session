@@ -43,30 +43,65 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 
 /* ---- brand banner: sky gradient + stars; a picture <id>_banner.webp in assets/themes/ is laid on the right */
 .ads-banner {
-  display: block; position: relative; overflow: hidden; width: 100%; min-height: 112px;
-  border-radius: 22px; color: #fff; box-shadow: var(--ads-shadow);
-  background:
-    radial-gradient(circle at 12% 30%, rgba(255,255,255,.9) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 27% 70%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 41% 22%, rgba(255,255,255,.6) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 63% 80%, rgba(255,255,255,.8) 0 1px, transparent 1.5px),
-    radial-gradient(circle at 78% 18%, rgba(255,255,255,.7) 0 1px, transparent 1.5px),
-    linear-gradient(115deg, #06101d 0%, #0b2238 55%, #123552 100%);
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 128px;
+  border-radius: var(--ads-radius);
+  color: #eff8ff;
+  background: linear-gradient(
+    110deg, #06101d, #102c46 60%, #081622
+  );
+  box-shadow: var(--ads-shadow);
 }
 .ads-banner::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: var(--ads-banner-image, none); background-size: cover; background-position: right center;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(6, 16, 29, .92) 0%,
+      rgba(6, 16, 29, .45) 50%,
+      rgba(6, 16, 29, .08) 100%
+    ),
+    var(--ads-banner-image, none);
+  background-size: cover;
+  background-position: center, right center;
 }
 .ads-banner-brand {
-  position: relative; padding: 34px 32px; font-size: clamp(1.6rem, 4.2vw, 2.3rem); font-weight: 800;
-  letter-spacing: -.02em; text-shadow: 0 2px 14px rgba(0,0,0,.55);
+  position: relative;
+  z-index: 1;
+  padding: 24px;
+  font-family: system-ui, sans-serif;
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+  text-align: center;
+  color: #f1f8ff;
+  text-shadow: 0 3px 18px rgba(0,0,0,.65);
 }
-.ads-banner-brand span { color: #2ee6b6; }
+.ads-banner-brand span {
+  color: #2ee6b6;
+}
 
 /* ---- page header (dashboard): a panel with the kicker above the title */
 .ads-pageheader {
-  background: var(--astro-panel); border: 1px solid var(--astro-border); border-radius: var(--ads-radius);
-  padding: 14px 18px; box-shadow: var(--ads-shadow);
+  background: var(--astro-panel);
+  color: var(--astro-text);
+  border: 1px solid var(--astro-border);
+  border-radius: var(--ads-radius);
+  padding: 14px 18px;
+  gap: 12px;
+  flex-wrap: wrap;
+  box-shadow: var(--ads-shadow);
 }
 .ads-kicker {
   display: block; font: 600 .66rem/1.1 ui-monospace, Consolas, monospace;
@@ -78,7 +113,19 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 }
 
 /* ---- device card: an accent line along the top */
-.ads-devcard { position: relative; overflow: hidden; border-radius: var(--ads-radius); box-shadow: var(--ads-shadow); background: var(--astro-panel); }
+.ads-devcard {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--astro-border);
+  border-radius: var(--ads-radius);
+  box-shadow: var(--ads-shadow);
+  background: var(--astro-panel);
+  color: var(--astro-text);
+  padding: 18px;
+  transition:
+    border-color .18s ease,
+    box-shadow .18s ease;
+}
 .ads-devcard::before {
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px;
   background: linear-gradient(90deg, #2ee6b6, var(--ads-accent), transparent);
@@ -96,3 +143,90 @@ body .nicegui-content { background: var(--ads-page-bg) !important; }
 .ads-page .q-tabs { border-bottom: 1px solid var(--astro-border); }
 .ads-page .q-tab--active { color: var(--ads-accent); }
 .ads-page > .text-xl { letter-spacing: -.01em; }
+
+
+/* ==========================================================
+   Observatory - dashboard visual identity
+   ========================================================== */
+
+.ads-device-card:hover {
+  border-color: var(--ads-accent);
+}
+
+.ads-device-card-header {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--astro-border);
+}
+
+.ads-device-card-content {
+  padding: 8px 0;
+}
+
+.ads-device-card-identity .font-medium {
+  color: var(--astro-text);
+  font-weight: 750;
+}
+
+.ads-device-card-actions .q-btn {
+  color: var(--astro-muted);
+  border-radius: 10px;
+}
+
+.ads-device-card-actions .q-btn:hover {
+  color: var(--ads-accent);
+  background: color-mix(
+    in srgb, var(--ads-accent) 12%, transparent
+  );
+}
+
+.ads-device-card-telemetry {
+  color: var(--astro-text);
+}
+
+.ads-device-card-status {
+  padding-top: 6px;
+}
+
+body.body--dark .ads-device-card {
+  background: linear-gradient(
+    145deg, #192c40, #142236
+  );
+}
+
+body.body--dark .ads-device-card .text-grey-6,
+body.body--dark .ads-device-card .text-grey-7,
+body.body--dark .ads-device-card .text-grey-8 {
+  color: var(--astro-muted) !important;
+}
+
+/* Responsive astronomical branding */
+@media (max-width: 849px) {
+  .ads-banner {
+    min-height: 112px;
+  }
+}
+
+@media (max-width: 600px) {
+  .ads-banner {
+    min-height: 96px;
+  }
+
+  .ads-banner-brand {
+    padding: 16px;
+    font-size: clamp(1.5rem, 6vw, 2rem);
+  }
+
+  .ads-device-card {
+    padding: 12px;
+  }
+
+  .ads-pageheader {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ads-device-card {
+    transition: none;
+  }
+}

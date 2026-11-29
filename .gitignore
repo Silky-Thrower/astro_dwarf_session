@@ -65,3 +65,5 @@ __pycache__/
 
 # Rotated error logs
 *.err.old
+*.err.old.*
+*.log.old.*
