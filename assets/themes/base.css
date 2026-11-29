@@ -749,3 +749,31 @@
 .ads-schedule-task-label {
     flex: 1 1 12rem;
 }
+
+
+/* Session layout refinements */
+
+.ads-session > *,
+.ads-session .ads-panel,
+.ads-session .ads-panel-body,
+.ads-session .ads-stage-left,
+.ads-session .ads-stage-right {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-session .ads-panel-titles,
+.ads-session .ads-session-identity,
+.ads-session .ads-session-device-name,
+.ads-session .ads-session-device-address,
+.ads-session .ads-session-status {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.ads-session .ads-panel-body > * {
+    min-width: 0;
+    max-width: 100%;
+}

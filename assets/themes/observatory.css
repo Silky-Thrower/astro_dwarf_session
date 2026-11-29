@@ -951,3 +951,25 @@ body.body--dark .ads-schedule-task-label.text-warning {
 body.body--dark .ads-schedule-card .q-btn.text-negative {
     color: #ff8585 !important;
 }
+
+
+/* Session contrast refinements */
+
+body.body--dark .ads-session .q-btn.text-negative,
+body.body--dark .ads-session .q-btn.text-red,
+body.body--dark .ads-session .q-btn.text-red-6,
+body.body--dark .ads-session .q-btn.text-red-7 {
+    color: #ff9393 !important;
+}
+
+body.body--dark .ads-session .q-btn.bg-negative {
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-session .ads-panel-head {
+    color: #e8f5ff;
+}
+
+body.body--dark .ads-session .ads-instrument-label {
+    color: #a5bbd0 !important;
+}
