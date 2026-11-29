@@ -353,29 +353,29 @@ body.body--dark {
 
 /* Dark-mode status banners */
 
-body.body--dark .ads-device-card-status .bg-green-1,
-body.body--dark .ads-device-card-status .bg-green-50,
-body.body--dark .ads-device-card-status .bg-emerald-50 {
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-green-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-green-50,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-emerald-50 {
     background: #153c34 !important;
     color: #9aebbc !important;
     border: 1px solid #28654e;
 }
 
-body.body--dark .ads-device-card-status .bg-blue-50 {
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-blue-50 {
     background: #17354e !important;
     color: #b4e2ff !important;
     border: 1px solid #315b7c;
 }
 
-body.body--dark .ads-device-card-status .bg-orange-1,
-body.body--dark .ads-device-card-status .bg-orange-50 {
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-orange-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-orange-50 {
     background: #473321 !important;
     color: #ffd29a !important;
     border: 1px solid #795730;
 }
 
-body.body--dark .ads-device-card-status .bg-red-1,
-body.body--dark .ads-device-card-status .bg-red-50 {
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-red-1,
+body.body--dark :is(.ads-device-card-status, .ads-session-status) .bg-red-50 {
     background: #48252d !important;
     color: #ffb4bd !important;
     border: 1px solid #81404b;
@@ -424,4 +424,148 @@ body.body--dark .ads-device-card-status .bg-red-50 {
     .ads-device-card-idle .ads-device-card-telemetry {
         align-items: flex-start;
     }
+}
+
+
+/* Observatory session identity */
+
+/* Observatory application toolbar */
+
+.ads-toolbar {
+    padding: 8px 12px;
+}
+
+.ads-toolbar .ads-toolbar-button {
+    padding-inline: 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    transition: background-color .15s ease,
+                border-color .15s ease;
+}
+
+.ads-toolbar .ads-toolbar-button:hover {
+    background: rgba(70, 145, 195, .12);
+    border-color: rgba(70, 145, 195, .30);
+}
+
+.ads-toolbar .ads-toolbar-back {
+    padding-inline: 8px;
+    background: rgba(70, 145, 195, .10);
+    border-color: rgba(70, 145, 195, .25);
+}
+
+.ads-toolbar-divider {
+    background: rgba(70, 145, 195, .30);
+}
+
+body.body--dark .ads-toolbar .ads-toolbar-button {
+    color: #9bc9eb !important;
+}
+
+@container adspage (max-width: 480px) {
+    .ads-toolbar .ads-toolbar-button {
+        padding-inline: 8px;
+    }
+}
+
+.ads-session-identity {
+    padding: 16px;
+    gap: 14px;
+    background: rgba(45, 105, 150, .07);
+    border: 1px solid rgba(45, 105, 150, .20);
+    border-radius: 14px;
+}
+
+.ads-session-identity-icon {
+    color: #37799d !important;
+    font-size: 2rem !important;
+}
+
+.ads-session-device-name {
+    color: #19354d !important;
+    font-size: 1.15rem;
+    font-weight: 650;
+}
+
+.ads-session-device-address {
+    color: #526b80 !important;
+    font-size: .8rem;
+    line-height: 1.5;
+}
+
+.ads-session-connection-indicator {
+    font-size: .85rem !important;
+}
+
+.ads-session-connection-actions {
+    padding: 6px 0;
+    gap: 10px;
+}
+
+.ads-session-connection-actions .q-btn {
+    min-height: 38px;
+}
+
+.ads-session-pending-schedule {
+    padding: 10px;
+    border: 1px solid rgba(217, 158, 45, .35);
+    border-radius: 10px;
+}
+
+.ads-session-scope-links {
+    padding: 4px 8px;
+}
+
+/* Observatory session identity: dark mode */
+
+body.body--dark .ads-session-identity {
+    background: rgba(25, 52, 77, .75);
+    border-color: rgba(100, 170, 220, .22);
+}
+
+body.body--dark .ads-session-identity-icon {
+    color: #64d9f8 !important;
+}
+
+body.body--dark .ads-session-device-name {
+    color: #e8f5ff !important;
+}
+
+body.body--dark .ads-session-device-address {
+    color: #9fb9ce !important;
+}
+
+/* Compact session identity */
+
+@container adspage (max-width: 480px) {
+    .ads-session-identity {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .ads-session-navigation {
+        padding: 6px;
+        gap: 4px;
+    }
+
+    .ads-session-identity-icon {
+        font-size: 1.6rem !important;
+    }
+}
+
+
+/* Session connection action contrast */
+
+body.body--dark .ads-session-connection-actions .q-btn.text-negative {
+    color: #ff8585 !important;
+}
+
+body.body--dark .ads-session-connection-actions .q-btn.bg-negative {
+    background: #a83242 !important;
+    color: #ffffff !important;
+}
+
+body.body--dark .ads-session-connection-actions .q-btn.text-negative .q-icon {
+    color: inherit !important;
 }

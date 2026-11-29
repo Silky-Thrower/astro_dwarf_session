@@ -662,23 +662,44 @@ def build_session_page() -> None:
             "ads-page ads-session w-full mx-auto gap-3 p-4"
         ):
             theme_banner()
-            with ui.row().classes("ads-pageheader ads-session-navigation items-center justify-between w-full"):
-                ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
-                    "flat round"
+            with ui.row().classes(
+                "ads-pageheader ads-toolbar ads-session-navigation w-full"
+            ):
+                ui.button(
+                    icon="arrow_back",
+                    on_click=lambda: ui.navigate.to("/"),
+                ).props("flat dense").classes(
+                    "ads-toolbar-button ads-toolbar-back"
                 )
-                ui.button(
-                    t("open_programs"),
-                    icon="list_alt",
-                    on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/programs"),
-                ).props("flat")
-                ui.button(
-                    icon="photo_library",
-                    on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/explorer"),
-                ).props("flat round")
-                ui.button(
-                    icon="settings",
-                    on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/settings"),
-                ).props("flat round")
+
+                ui.separator().props("vertical").classes(
+                    "ads-toolbar-divider"
+                )
+
+                with ui.row().classes("ads-toolbar-group"):
+                    ui.button(
+                        t("open_programs"),
+                        icon="list_alt",
+                        on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/programs"),
+                    ).props("flat no-caps").classes(
+                        "ads-toolbar-button"
+                    )
+
+                    ui.button(
+                        t("explorer"),
+                        icon="photo_library",
+                        on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/explorer"),
+                    ).props("flat no-caps").classes(
+                        "ads-toolbar-button"
+                    )
+
+                    ui.button(
+                        t("settings"),
+                        icon="settings",
+                        on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/settings"),
+                    ).props("flat no-caps").classes(
+                        "ads-toolbar-button"
+                    )
 
             # "Open in Dwarfium" (user-requested Sep 2026: cross-launch
             # links to the companion Dwarfium Scope Archive app) - only
@@ -725,7 +746,7 @@ def build_session_page() -> None:
                 )
             ]
             if all(url for _label, url in scope_links):
-                with ui.row().classes("items-center gap-1 -mt-1"):
+                with ui.row().classes("ads-session-scope-links items-center gap-1 -mt-1"):
                     ui.label(t("open_scope_label")).classes("text-xs text-grey-7")
                     for label, url in scope_links:
                         scope_btn = ui.button(label, on_click=lambda _, u=url: scope_archive.open_page(u)).props(
@@ -787,61 +808,62 @@ def build_session_page() -> None:
                     connection_lost = session.is_connected and not connected
 
                     # --- Header: identity + connection state --------------
-                    with ui.row().classes("items-center gap-2 w-full"):
-                        ui.icon("satellite_alt").classes("text-2xl text-grey-6")
-                        with ui.column().classes("gap-0 flex-1"):
+                    with ui.row().classes("ads-session-identity items-center gap-2 w-full"):
+                        ui.icon("satellite_alt").classes("ads-session-identity-icon text-2xl text-grey-6")
+                        with ui.column().classes("ads-session-identity-details gap-0 flex-1"):
                             name = device_name(session)
-                            ui.label(name).classes("font-medium")
+                            ui.label(name).classes("ads-session-device-name font-medium")
                             ui.label(" · ".join(x for x in (
                                 session.dwarf_uid if name != session.dwarf_uid else "",
                                 session.config.dwarf_ip or t("unknown_ip")) if x)).classes(
-                                "text-xs text-grey-6"
+                                "ads-session-device-address text-xs text-grey-6"
                             )
                         ui.icon("circle").classes(
-                            f"text-xs text-{_connection_color(connected)}"
+                            f"ads-session-connection-indicator text-xs text-{_connection_color(connected)}"
                         )
 
                     # --- Status banner --------------------------------------
-                    program_running = scheduler_runner.is_running(dwarf_uid)
-                    if error:
-                        status_banner(t("error_with_detail", error=error), kind="danger")
-                    elif megastack_on:
-                        counts = device_task.megastack_counts(session)
-                        status_banner(
-                            device_task.megastack_progress_text(counts) if counts else t("device_task_megastack"),
-                            kind="info",
-                        )
-                    elif capturing:
-                        stacked = (
-                            full_status.get("takePhotoStacked", 0)
-                            or full_status.get("takeWidePhotoStacked", 0)
-                            or full_status.get("takeMosaicStacked", 0)
-                        )
+                    with ui.column().classes("ads-session-status w-full gap-0"):
+                        program_running = scheduler_runner.is_running(dwarf_uid)
+                        if error:
+                            status_banner(t("error_with_detail", error=error), kind="danger")
+                        elif megastack_on:
+                            counts = device_task.megastack_counts(session)
+                            status_banner(
+                                device_task.megastack_progress_text(counts) if counts else t("device_task_megastack"),
+                                kind="info",
+                            )
+                        elif capturing:
+                            stacked = (
+                                full_status.get("takePhotoStacked", 0)
+                                or full_status.get("takeWidePhotoStacked", 0)
+                                or full_status.get("takeMosaicStacked", 0)
+                            )
 
-                        count = (
-                            full_status.get("takePhotoCount", 0)
-                            or full_status.get("takeWidePhotoCount", 0)
-                            or full_status.get("takeMosaicCount", 0)
-                        )
-                        status_banner(
-                            t("astro_capture_in_progress", stacked=stacked, count=count),
-                            kind="info",
-                        )
-                    elif program_running:
-                        # Covers the goto/calibration/camera-setup phases
-                        # of a scheduled program, BEFORE actual capturing
-                        # starts (user-reported: those phases had no
-                        # visible indicator at all before this, only
-                        # showing up on the Programs page's own step log
-                        # at the bottom) - scheduler_runner.is_running()
-                        # is a cheap in-memory flag, safe on every poll tick.
-                        status_banner(t("program_running_banner"), kind="info")
-                    elif connection_lost:
-                        status_banner(t("connection_lost"), kind="danger")
-                    elif session.is_connected:
-                        status_banner(t("connected"), kind="success")
-                    else:
-                        status_banner(t("disconnected"), kind="warning")
+                            count = (
+                                full_status.get("takePhotoCount", 0)
+                                or full_status.get("takeWidePhotoCount", 0)
+                                or full_status.get("takeMosaicCount", 0)
+                            )
+                            status_banner(
+                                t("astro_capture_in_progress", stacked=stacked, count=count),
+                                kind="info",
+                            )
+                        elif program_running:
+                            # Covers the goto/calibration/camera-setup phases
+                            # of a scheduled program, BEFORE actual capturing
+                            # starts (user-reported: those phases had no
+                            # visible indicator at all before this, only
+                            # showing up on the Programs page's own step log
+                            # at the bottom) - scheduler_runner.is_running()
+                            # is a cheap in-memory flag, safe on every poll tick.
+                            status_banner(t("program_running_banner"), kind="info")
+                        elif connection_lost:
+                            status_banner(t("connection_lost"), kind="danger")
+                        elif session.is_connected:
+                            status_banner(t("connected"), kind="success")
+                        else:
+                            status_banner(t("disconnected"), kind="warning")
 
                     # --- Pending schedule (declarative, checked every poll
                     # tick — covers BOTH "was offline, just connected" and
@@ -866,7 +888,7 @@ def build_session_page() -> None:
                         too_early = pending_schedules.is_too_early(pending_sched)
                         expired = pending_schedules.is_expired(pending_sched)
                         can_sync_now = connected and not program_running and not capturing and not too_early and not expired
-                        with ui.row().classes("items-center gap-2 w-full"):
+                        with ui.row().classes("ads-session-pending-schedule items-center gap-2 w-full"):
                             ui.icon("schedule").classes("text-amber-6")
                             ui.label(
                                 t(
@@ -899,7 +921,7 @@ def build_session_page() -> None:
                             ).props("dense flat color=negative")
 
                     # --- Connection ------------------------------------------
-                    with ui.row().classes("w-full gap-2"):
+                    with ui.row().classes("ads-session-connection-actions w-full gap-2"):
                         if connection_lost:
                             ui.button(
                                 t("reconnect"),

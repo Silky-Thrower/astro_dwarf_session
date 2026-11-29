@@ -269,3 +269,110 @@
     flex-wrap: wrap;
     box-sizing: border-box;
 }
+
+
+/* Session: device identity and navigation */
+
+.ads-session-identity {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    flex-wrap: nowrap;
+}
+
+.ads-session-identity-icon,
+.ads-session-connection-indicator {
+    flex-shrink: 0;
+}
+
+.ads-session-identity-details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ads-session-device-name,
+.ads-session-device-address {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.ads-session-connection-actions,
+.ads-session-pending-schedule,
+.ads-session-scope-links {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}
+
+.ads-session-status {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+
+/* Shared application toolbar */
+
+.ads-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-toolbar-group {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ads-toolbar-button {
+    flex-shrink: 0;
+    min-height: 40px;
+}
+
+.ads-toolbar-back {
+    min-width: 40px;
+}
+
+.ads-toolbar-divider {
+    align-self: center;
+    height: 26px;
+    flex-shrink: 0;
+    margin-inline: 4px;
+}
+
+@container adspage (max-width: 480px) {
+    .ads-toolbar {
+        gap: 4px;
+    }
+
+    .ads-toolbar-group {
+        gap: 4px;
+    }
+
+    .ads-toolbar-button .block {
+        display: none;
+    }
+
+    .ads-toolbar-button .q-icon {
+        margin: 0;
+    }
+
+    .ads-toolbar-button {
+        min-width: 40px;
+        padding-inline: 8px;
+    }
+}
