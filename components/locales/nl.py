@@ -977,3 +977,9 @@ TRANSLATIONS.update({
     "combined_schedule_device_error_-11504": "Kalibratie mislukt"
 })
 # END Dwarfium Lite combined program schedule translations
+
+# OBSERVATORY_SESSION_I18N_V1
+TRANSLATIONS.update({'obs_session_live_kicker': 'LIVE OBSERVATIE', 'obs_session_control_heading': 'Camerabeeld & bediening', 'obs_session_camera_view': 'Camerabeeld', 'obs_session_device_actions': 'Opname & toestel', 'obs_session_positioning': 'Positionering', 'obs_session_automation': 'AUTOMATISERING', 'obs_session_run_program': 'Programma uitvoeren', 'obs_session_advanced_axis': 'Motorassen positioneren (geavanceerd)'})
+
+# Dwarfium log controls: pause + copy (local patch)
+TRANSLATIONS.update({'logs_pause_refresh': 'Automatisch verversen pauzeren', 'logs_copy_visible': 'Zichtbare logregels kopiëren', 'logs_copied': '{count} logregels gekopieerd.', 'logs_copy_error': 'Logregels kopiëren mislukt: {error}'})

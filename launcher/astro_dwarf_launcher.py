@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import time
 import json
 import os
 from pathlib import Path
@@ -22,8 +23,18 @@ STAMP = VENV / '.astro_dwarf_launcher_install.json'
 REQUIREMENTS = (ROOT / 'requirements.txt', ROOT / 'requirements-local.txt')
 FFMPEG_DIR = LAUNCHER_DIR / 'tools' / 'ffmpeg'
 FFMPEG_EXE = FFMPEG_DIR / 'ffmpeg.exe'
-FFMPEG_ZIP_URL = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
-FFMPEG_HASH_URL = FFMPEG_ZIP_URL + '.sha256'
+# Cache is outside the Git repository; keep verified archives for offline reinstall.
+FFMPEG_CACHE = Path(os.environ.get('LOCALAPPDATA') or (Path.home() / 'AppData' / 'Local')) / 'DwarfiumLite' / 'ffmpeg-cache'
+GITHUB_RELEASES = (
+    ('GyanD GitHub releases', 'GyanD/codexffmpeg', 'essentials_build.zip'),
+    ('BtbN GitHub releases', 'BtbN/FFmpeg-Builds', 'win64-gpl.zip'),
+)
+GYAN_URL = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
+USER_AGENT = 'DwarfiumLiteLauncher/1.4 (FFmpeg local installer)'
+TIMEOUT = 25
+# Skip a very slow mirror; fail over instead of waiting indefinitely.
+MIN_SPEED_BYTES_SEC = 180 * 1024
+SLOW_AFTER_SECONDS = 18
 
 
 def use_local_ffmpeg() -> None:
@@ -42,59 +53,220 @@ def ffmpeg_status() -> str:
     return f'Available: {exe}'
 
 
+def _request(url: str, accept: str = '*/*'):
+    return urllib.request.Request(url, headers={
+        'User-Agent': USER_AGENT, 'Accept': accept,
+    })
+
+
+def _get_text(url: str) -> str:
+    with urllib.request.urlopen(_request(url), timeout=TIMEOUT) as response:
+        if response.status != 200:
+            raise RuntimeError(f'HTTP {response.status}: {url}')
+        return response.read(1024 * 1024).decode('utf-8-sig')
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open('rb') as f:
+        for block in iter(lambda: f.read(1024 * 1024), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def _expected_hash(text: str, filename: str = '') -> str:
+    """Read single digest or a checksum list, binding a list hash to its filename."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if filename:
+        for line in lines:
+            match = re.match(r'^([0-9a-fA-F]{64})\s+\*?(.+)$', line)
+            if match and Path(match.group(2).replace('\\', '/')).name == filename:
+                return match.group(1).lower()
+        raise RuntimeError(f'Checksum file has no entry for {filename}.')
+    if len(lines) == 1:
+        match = re.match(r'^([0-9a-fA-F]{64})(?:\s+.*)?$', lines[0])
+        if match:
+            return match.group(1).lower()
+    raise RuntimeError('Publisher checksum is missing or ambiguous.')
+
+
+def _github_source(title: str, repo: str, suffix: str) -> dict:
+    url = f'https://api.github.com/repos/{repo}/releases/latest'
+    release = json.loads(_get_text(url))
+    assets = release.get('assets', [])
+    archive = next((a for a in assets if a.get('name', '').lower().endswith(suffix)), None)
+    if not archive:
+        raise RuntimeError(f'No suitable ZIP in {repo} latest release.')
+    filename = archive['name']
+    digest = archive.get('digest') or ''
+    expected = digest[7:].lower() if re.fullmatch(r'sha256:[0-9a-fA-F]{64}', digest) else None
+    if not expected:
+        # GitHub release checksum manifests; never use one release's checksum
+        # for another release's dynamically changing 'latest' archive.
+        manifests = [a for a in assets if a.get('name', '').lower() in
+                     ('checksums.sha256', 'sha256sums', 'sha256sums.txt', 'checksums.txt')]
+        direct = [a for a in assets if a.get('name', '') == filename + '.sha256']
+        if direct:
+            expected = _expected_hash(_get_text(direct[0]['browser_download_url']))
+        elif manifests:
+            expected = _expected_hash(_get_text(manifests[0]['browser_download_url']), filename)
+        else:
+            raise RuntimeError(f'No verified SHA-256 available for {filename}.')
+    return {'title': title, 'url': archive['browser_download_url'],
+            'hash': expected, 'name': filename}
+
+
+def _gyan_source() -> dict:
+    # Obtain checksum before starting the potentially slow download.
+    checksum = _expected_hash(_get_text(GYAN_URL + '.sha256'))
+    return {'title': 'Gyan.dev direct (fallback)', 'url': GYAN_URL,
+            'hash': checksum, 'name': 'ffmpeg-release-essentials.zip'}
+
+
+def _cached_archives() -> list[tuple[Path, str]]:
+    """Use only saved archives with the checksum we recorded after verification."""
+    items = []
+    if not FFMPEG_CACHE.is_dir():
+        return items
+    for meta in FFMPEG_CACHE.glob('*.json'):
+        try:
+            data = json.loads(meta.read_text(encoding='utf-8'))
+            digest = data.get('sha256', '')
+            archive = FFMPEG_CACHE / (meta.stem + '.zip')
+            if re.fullmatch(r'[0-9a-f]{64}', digest) and archive.is_file():
+                items.append((archive, digest))
+        except (OSError, ValueError):
+            continue
+    return sorted(items, key=lambda item: item[0].stat().st_mtime, reverse=True)
+
+
+def _download_with_progress(url: str, destination: Path) -> None:
+    """Stream progress and abandon an unacceptably slow source for a fallback."""
+    with urllib.request.urlopen(_request(url), timeout=TIMEOUT) as response, destination.open('wb') as target:
+        if response.status != 200:
+            raise RuntimeError(f'HTTP {response.status}')
+        raw = response.headers.get('Content-Length', '')
+        total = int(raw) if raw.isdigit() else 0
+        received = 0
+        begin = time.monotonic()
+        last_print = 0.0
+        while True:
+            chunk = response.read(1024 * 1024)
+            if not chunk:
+                break
+            target.write(chunk)
+            received += len(chunk)
+            elapsed = max(time.monotonic() - begin, 0.001)
+            if elapsed - last_print >= 0.2 or (total and received == total):
+                speed = received / elapsed / 1048576
+                count = f'{received / 1048576:.1f} MB'
+                amount = f' / {total / 1048576:.1f} MB' if total else ''
+                percent = f'{received * 100 // total:3d}% ' if total else ''
+                print(f'\r  {percent}{count}{amount} | {speed:.2f} MB/s', end='', flush=True)
+                last_print = elapsed
+            if elapsed > SLOW_AFTER_SECONDS and received / elapsed < MIN_SPEED_BYTES_SEC:
+                raise RuntimeError('Download too slow; switching source.')
+        print(flush=True)
+        if received == 0 or (total and received != total):
+            raise RuntimeError('Incomplete download.')
+
+
+def _extract_verified(archive: Path, destination: Path, temp: Path) -> None:
+    """Extract selected tools into staging, verify they execute, then install."""
+    with zipfile.ZipFile(archive) as z:
+        choices = {}
+        for info in z.infolist():
+            if info.is_dir():
+                continue
+            name = info.filename.replace('\\', '/').lower()
+            for binary in ('ffmpeg.exe', 'ffprobe.exe', 'ffplay.exe'):
+                if name.endswith('/bin/' + binary):
+                    choices[binary] = info
+        if not {'ffmpeg.exe', 'ffprobe.exe'}.issubset(choices):
+            raise RuntimeError('Archive lacks ffmpeg.exe or ffprobe.exe.')
+        stage = temp / 'extracted'
+        stage.mkdir()
+        for binary, info in choices.items():
+            print(f'Extracting {binary} ({info.file_size / 1048576:.1f} MB)...', flush=True)
+            with z.open(info) as source, (stage / binary).open('wb') as dest:
+                shutil.copyfileobj(source, dest, length=1024 * 1024)
+    verification = subprocess.run([str(stage / 'ffmpeg.exe'), '-version'],
+                                  capture_output=True, text=True, errors='replace', timeout=30)
+    if verification.returncode:
+        raise RuntimeError('Extracted ffmpeg.exe failed execution test.')
+    if destination.exists():
+        if not destination.is_dir() or any(destination.iterdir()):
+            raise RuntimeError(f'Destination is not empty: {destination}; nothing overwritten.')
+        moved = []
+        try:
+            for binary in choices:
+                shutil.move(str(stage / binary), str(destination / binary))
+                moved.append(destination / binary)
+        except Exception:
+            for file in moved:
+                file.unlink(missing_ok=True)
+            raise
+    else:
+        shutil.move(str(stage), str(destination))
+
+
 def install_ffmpeg() -> None:
-    """Install verified Essentials ZIP into launcher/tools/ffmpeg, never Windows PATH."""
+    """Prefer local verified cache, then GitHub sources, then Gyan.dev."""
     if FFMPEG_EXE.is_file():
-        print(f'Local FFmpeg already present: {FFMPEG_EXE}')
+        print('Local FFmpeg already installed: ' + str(FFMPEG_EXE), flush=True)
+        print(ffmpeg_status(), flush=True)
         return
     FFMPEG_DIR.parent.mkdir(parents=True, exist_ok=True)
-    print('Downloading FFmpeg Essentials from gyan.dev (approx. 109 MB)...', flush=True)
-    with tempfile.TemporaryDirectory(prefix='astro-ffmpeg-') as temp:
-        tmp = Path(temp)
-        archive = tmp / 'ffmpeg.zip'
-        request = urllib.request.Request(FFMPEG_ZIP_URL, headers={'User-Agent':'AstroDwarfSessionLauncher/1.1'})
-        with urllib.request.urlopen(request, timeout=120) as stream, archive.open('wb') as target:
-            shutil.copyfileobj(stream, target)
-        print('Downloading publisher SHA-256 checksum...', flush=True)
-        hash_request = urllib.request.Request(FFMPEG_HASH_URL, headers={'User-Agent':'AstroDwarfSessionLauncher/1.1'})
-        with urllib.request.urlopen(hash_request, timeout=40) as response:
-            hash_text = response.read().decode('utf-8-sig')
-        match = re.search(r'\b[a-fA-F0-9]{64}\b', hash_text)
-        if not match:
-            raise RuntimeError('Publisher checksum could not be parsed; installation cancelled.')
-        expected = match.group(0).lower()
-        h = hashlib.sha256()
-        with archive.open('rb') as f:
-            for block in iter(lambda: f.read(1024 * 1024), b''):
-                h.update(block)
-        if h.hexdigest() != expected:
-            raise RuntimeError('FFmpeg ZIP SHA-256 mismatch. Installation cancelled.')
-        print('SHA-256 verified. Extracting binaries...', flush=True)
-        with zipfile.ZipFile(archive) as z:
-            choices = {}
-            for info in z.infolist():
-                name = info.filename.replace('\\', '/')
-                if info.is_dir():
-                    continue
-                for binary in ('ffmpeg.exe', 'ffprobe.exe', 'ffplay.exe'):
-                    if name.lower().endswith('/bin/' + binary):
-                        choices[binary] = info
-            if 'ffmpeg.exe' not in choices or 'ffprobe.exe' not in choices:
-                raise RuntimeError('The archive does not contain the expected FFmpeg binaries.')
-            stage = tmp / 'ffmpeg'
-            stage.mkdir()
-            for binary, info in choices.items():
-                with z.open(info) as source, (stage / binary).open('wb') as dest:
-                    shutil.copyfileobj(source, dest)
-        check = subprocess.run([str(stage / 'ffmpeg.exe'), '-version'], capture_output=True, text=True, errors='replace')
-        if check.returncode:
-            raise RuntimeError('Extracted ffmpeg.exe failed the execution test.')
-        if FFMPEG_DIR.exists():
-            raise RuntimeError(f'Target directory already exists: {FFMPEG_DIR}. Not overwriting any files.')
-        stage.rename(FFMPEG_DIR)
+    print('FFmpeg target: ' + str(FFMPEG_DIR), flush=True)
+    print('Verified archive cache: ' + str(FFMPEG_CACHE), flush=True)
+    with tempfile.TemporaryDirectory(prefix='dwarfium-ffmpeg-') as folder:
+        temp = Path(folder)
+        selected = None
+        for archive, expected in _cached_archives():
+            print(f'Checking saved archive: {archive.name} ...', flush=True)
+            if _sha256(archive) == expected:
+                print('Verified local archive available (offline install).', flush=True)
+                selected = archive
+                break
+            print('Cached archive checksum mismatch; ignoring it.', flush=True)
+        if selected is None:
+            sources = list(GITHUB_RELEASES) + [('Gyan.dev direct', None, None)]
+            failures = []
+            for title, repo, suffix in sources:
+                candidate = temp / 'download.zip'
+                candidate.unlink(missing_ok=True)
+                try:
+                    print(f'\nTrying {title}...', flush=True)
+                    info = _github_source(title, repo, suffix) if repo else _gyan_source()
+                    _download_with_progress(info['url'], candidate)
+                    print('Verifying publisher SHA-256...', flush=True)
+                    if _sha256(candidate) != info['hash']:
+                        raise RuntimeError('SHA-256 does not match the publisher checksum.')
+                    print('Checksum verified.', flush=True)
+                    FFMPEG_CACHE.mkdir(parents=True, exist_ok=True)
+                    # Use content digest in cache filename for immutable identity.
+                    cached = FFMPEG_CACHE / ('ffmpeg-' + info['hash'][:20] + '.zip')
+                    cache_meta = cached.with_suffix('.json')
+                    if not cached.is_file() or _sha256(cached) != info['hash']:
+                        shutil.copy2(candidate, cached)
+                    cache_meta.write_text(json.dumps({'sha256': info['hash'],
+                                                     'source': title,
+                                                     'filename': info['name']}, indent=2),
+                                          encoding='utf-8')
+                    selected = cached
+                    break
+                except (OSError, RuntimeError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+                    failures.append(f'{title}: {exc}')
+                    print(f'  Failed: {exc}', flush=True)
+            if selected is None:
+                raise RuntimeError('All FFmpeg download sources failed:\n' + '\n'.join(failures))
+        try:
+            _extract_verified(selected, FFMPEG_DIR, temp)
+        except Exception as exc:
+            raise RuntimeError(f'FFmpeg could not be installed: {exc}') from exc
     use_local_ffmpeg()
-    print('FFmpeg installation complete: ' + str(FFMPEG_EXE), flush=True)
-
+    print('FFmpeg installed successfully: ' + str(FFMPEG_EXE), flush=True)
+    print(ffmpeg_status(), flush=True)
 
 
 def run(*cmd: str, check: bool = True) -> int:

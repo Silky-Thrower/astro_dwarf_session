@@ -989,8 +989,8 @@ def build_session_page() -> None:
                 with ui.row().classes("w-full obs21-section-heading items-center"):
                     ui.icon("visibility", size="sm")
                     with ui.column().classes("gap-0"):
-                        ui.label("LIVE OBSERVATIE").classes("obs21-overline")
-                        ui.label("Camerabeeld & bediening").classes("obs21-heading")
+                        ui.label(t("obs_session_live_kicker")).classes("obs21-overline")
+                        ui.label(t("obs_session_control_heading")).classes("obs21-heading")
 
                 with ui.row().classes("w-full obs21-stage"):
                     with ui.column().classes("obs21-stage-main"):
@@ -999,8 +999,8 @@ def build_session_page() -> None:
                                 with ui.row().classes("items-center gap-2"):
                                     ui.icon("videocam", size="sm")
                                     with ui.column().classes("gap-0"):
-                                        ui.label("LIVE OBSERVATIE").classes("obs21-panel-kicker")
-                                        ui.label("Camerabeeld").classes("obs21-panel-title")
+                                        ui.label(t("obs_session_live_kicker")).classes("obs21-panel-kicker")
+                                        ui.label(t("obs_session_camera_view")).classes("obs21-panel-title")
                                 ui.icon("live_tv", size="sm")
                             if actions_session is not None:
                                 with ui.column().classes("w-full obs21-stream-body"):
@@ -1010,7 +1010,7 @@ def build_session_page() -> None:
                         with ui.column().classes("w-full obs21-panel obs21-side-panel"):
                             with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
                                 ui.icon("tune", size="sm")
-                                ui.label("Camera-instellingen").classes("obs21-side-title")
+                                ui.label(t("camera_settings")).classes("obs21-side-title")
                             camera_settings_container = ui.column().classes("w-full obs-session-camera-settings")
 
                             def refresh_camera_settings() -> None:
@@ -1029,16 +1029,16 @@ def build_session_page() -> None:
                             with ui.column().classes("w-full obs21-panel obs21-side-panel"):
                                 with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
                                     ui.icon("gamepad", size="sm")
-                                    ui.label("Opname & toestel").classes("obs21-side-title")
+                                    ui.label(t("obs_session_device_actions")).classes("obs21-side-title")
                                 build_actions_section(actions_session, refresh_session_view)
 
                             with ui.column().classes("w-full obs21-panel obs21-side-panel"):
                                 with ui.row().classes("items-center gap-2 w-full obs21-panel-heading"):
                                     ui.icon("open_with", size="sm")
-                                    ui.label("Positionering").classes("obs21-side-title")
+                                    ui.label(t("obs_session_positioning")).classes("obs21-side-title")
                                 with ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
                                     build_motor_pad(actions_session)
-                                    with ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
+                                    with ui.expansion(t("obs_session_advanced_axis"), icon="tune").classes("w-full"):
                                         build_motor_position_tool(actions_session)
 
             # --- Shooting schedule (on device) — user-reported
@@ -1209,8 +1209,8 @@ def build_session_page() -> None:
                     with ui.row().classes("w-full items-center gap-2 obs20-section-heading"):
                         ui.icon("play_circle", size="sm")
                         with ui.column().classes("gap-0"):
-                            ui.label("AUTOMATISERING").classes("obs20-overline")
-                            ui.label("Programma uitvoeren").classes("obs20-heading")
+                            ui.label(t("obs_session_automation")).classes("obs20-overline")
+                            ui.label(t("obs_session_run_program")).classes("obs20-heading")
                     build_program_section(program_session)
 
             def refresh_view_and_camera_settings() -> None:

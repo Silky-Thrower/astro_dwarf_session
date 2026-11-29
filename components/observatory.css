@@ -27,7 +27,7 @@ body.body--dark .obs-command-header { background:linear-gradient(118deg,#172b42,
 .obs-command-header .q-btn:hover {background:rgba(66,159,203,.17);}
 /* Preserve exact existing two-column tablet grid and 680px maximum */
 .obs-device-grid {gap:20px !important;align-items:start;}
-.obs-device-card { position:relative;overflow:hidden !important;max-width:680px;border:1px solid var(--obs-line) !important;
+.obs-device-card { max-width:680px;border:1px solid var(--obs-line) !important;
  background:var(--obs-panel) !important;border-radius:20px !important;
  box-shadow:0 12px 30px rgba(17,46,78,.075) !important;
  padding:17px !important;transition:border-color .18s,box-shadow .18s !important; }
@@ -42,13 +42,13 @@ body.body--dark .obs-device-card:hover {border-color:#4c7796 !important;box-shad
 .obs-device-header .q-btn:hover {color:var(--obs-accent) !important;background:rgba(70,155,197,.12);}
 .obs-device-header .q-label.font-medium {color:var(--obs-ink) !important;font-weight:700;}
 .obs-device-info {padding:14px 0 4px;}
-.obs-device-info .q-img {border-radius:13px !important;overflow:hidden;}
+.obs-device-info .q-img {overflow:hidden;}
 .obs-telemetry {gap:11px !important;align-items:flex-start !important;}
 .obs-telemetry > .q-label:first-child {font-size:16px !important;font-weight:750 !important;color:var(--obs-ink) !important;}
 .obs-device-card .text-grey-7,.obs-device-card .text-grey-8,.obs-device-card .text-slate-700 {color:var(--obs-muted) !important;}
 body.body--dark .obs-device-card .text-grey-7,body.body--dark .obs-device-card .text-grey-8,body.body--dark .obs-device-card .text-slate-700 {color:#c5d4e6 !important;}
 .obs-device-card .obs-telemetry .q-label {font-variant-numeric:tabular-nums;}
-.obs-device-card .obs-telemetry svg {display:block;overflow:visible;}
+.obs-device-card .obs-telemetry svg {overflow:visible;}
 .obs-device-card .obs-telemetry > .q-row {min-height:22px;}
 /* Activity/status: dark tinted panels, not bright pastel bars */
 .obs-status {margin-top:10px;}
@@ -370,19 +370,19 @@ body.body--dark .nicegui-content .q-btn:not(.bg-negative):not(.bg-red-9):not(.bg
    centered on regular NiceGUI pages; width tracks the viewport, not a
    max-w-4xl container. Never use the previous extra translate on children. */
 .obs6-header-host {
-  display: block !important;
-  position: relative !important;
-  flex: none !important;
+
+
+
   align-self: center !important;
-  box-sizing: border-box !important;
-  width: calc(100vw - 48px) !important;
-  width: calc(100dvw - 48px) !important;
+
+
+
   max-width: 100% !important;
-  max-width: none !important;
+
   left: 50% !important;
   transform: translateX(-50%) !important;
-  margin: 0 0 8px !important;
-  padding: 0 !important;
+
+
 }
 .obs6-header-host > .obs6-shell,
 .obs6-shell.obs7-shared-hero {
@@ -421,12 +421,12 @@ body.body--dark .nicegui-content .q-btn:not(.bg-negative):not(.bg-red-9):not(.bg
 }
 .obs7-shared-hero .obs6-heading {
   font-size: clamp(23px,2.25vw,34px) !important;
-  line-height: 1.1 !important;
+
   letter-spacing: -.035em !important;
   margin: 0 0 6px !important;
 }
 .obs7-shared-hero .obs6-subtitle {font-size: 9px !important;letter-spacing: .13em !important;}
-.obs7-shared-hero .obs6-nav {bottom: 11px !important;right: 17px !important;}
+.obs7-shared-hero .obs6-nav {bottom: 11px !important;}
 
 @media (max-width: 849px) {
   :root { --obs7-hero-height: 112px; }
@@ -605,7 +605,7 @@ body.body--dark .nicegui-content .q-btn:not(.bg-negative):not(.bg-red-9):not(.bg
 .obs-session-workspace {
   width: 100% !important;
 
-  margin-inline: auto !important;
+
   padding: 14px clamp(12px, 2.1vw, 26px) 28px !important;
   gap: 13px !important;
 }
@@ -1164,7 +1164,7 @@ body .obs21-heading {
   letter-spacing: -.02em;
 }
 body .obs21-stage {
-  display: grid !important;
+
   grid-template-columns: minmax(0, 1.65fr) minmax(320px, .92fr);
   gap: 16px !important;
   align-items: stretch !important;
@@ -1301,7 +1301,7 @@ body .obs21-side-panel .q-expansion-item__content {
 }
 @media (max-width: 1120px) {
   body .obs21-stage {
-    grid-template-columns: minmax(0, 1fr) !important;
+
   }
   body .obs21-stage-main {
     order: -1;
@@ -1331,7 +1331,7 @@ body .obs21-side-panel .q-expansion-item__content {
 
 /* ===== DWARFIUM STREAM REFINE V23 ===== */
 body .obs21-stage {
-  align-items: start !important;
+
 }
 body .obs21-stage-main,
 body .obs21-stage-sidebar {
@@ -1491,7 +1491,7 @@ body .obs-stream-toolbar .q-space {
   display: none !important;
 }
 body .obs21-stage {
-  align-items: start !important;
+
 }
 body .obs21-stage-main,
 body .obs21-stage-sidebar {
@@ -1540,12 +1540,12 @@ body .obs21-stream-body .obs-stream-toolbar {
 }
 body .obs21-stage-sidebar > .obs21-panel {margin: 0 !important;}
 body .obs-programs-workspace {
-  box-sizing: border-box !important;
+
   width: calc(100dvw - 48px) !important;
-  max-width: none !important;
-  min-width: 0 !important;
+
+
   padding: 12px 24px 32px !important;
-  margin-inline: auto !important;
+
   gap: 14px !important;
 }
 body .obs-programs-workspace > * { min-width: 0 !important; max-width: 100% !important; }
@@ -1564,7 +1564,7 @@ body .obs-programs-title {color: #eaf7ff; font-weight: 750; letter-spacing: -.02
 body .obs-programs-device {overflow-wrap: anywhere;}
 body .obs-programs-tabs {
   border: 1px solid #31516a;
-  border-radius: 13px 13px 0 0;
+
   background: linear-gradient(100deg, #173149, #10243a);
   overflow: hidden;
 }
@@ -2922,7 +2922,7 @@ body .obs-pair-panel-heading .q-icon {color:var(--pair-accent)!important;font-si
 body .obs-pair-panel .q-field {box-sizing:border-box;min-width:0;max-width:100%;}
 body .obs-pair-panel .q-field__control {
   box-sizing:border-box;
-  min-height:53px!important;
+
   border:1px solid var(--pair-border)!important;
   border-radius:9px!important;
   background:var(--pair-field)!important;
@@ -3011,3 +3011,329 @@ body .obs-language-button .q-btn__content {
   white-space: nowrap !important;
 }
 /* DWARFIUM_LANGUAGE_BUTTON_SIZE_V1_END */
+
+/* DWARFIUM_OBSERVATORY_READABILITY_V1_START
+   Scope: session action grid and device settings fields only.
+   Respect Quasar's floating-label positioning/transforms. */
+
+/* Actions: responsive to the WIDTH OF THE SIDEBAR rather than viewport.
+   No nowrap/truncate; translated captions may use multiple lines. */
+body .obs21-side-panel .q-expansion-item__content .grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)) !important;
+  gap: 9px 10px !important;
+  min-width: 0;
+  width: 100%;
+}
+body .obs21-side-panel .q-expansion-item__content .grid > .q-btn {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 57px;
+  height: auto !important;
+  padding: 9px 11px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  text-align: left;
+  line-height: 1.3;
+}
+body .obs21-side-panel .q-expansion-item__content .grid > .q-btn .q-btn__content {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap !important;
+  column-gap: 9px;
+  row-gap: 3px;
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+body .obs21-side-panel .q-expansion-item__content .grid > .q-btn .q-icon {
+  flex: 0 0 auto;
+}
+body .obs21-side-panel .q-expansion-item__content .grid > .q-btn :is(.block, .q-btn__content > span:not(.q-icon)) {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  overflow-wrap: anywhere;
+}
+
+/* Device settings: inset both text AND floating label via control padding.
+   Do not force .q-field__label left offsets or change Quasar transforms. */
+body .obs-settings-panel .q-field--outlined .q-field__control,
+body .obs-settings-panel .q-field--filled .q-field__control {
+  box-sizing: border-box;
+  padding-inline-start: 14px !important;
+  padding-inline-end: 9px !important;
+}
+body .obs-settings-panel .q-field__control-container {
+  min-width: 0;
+}
+/* DWARFIUM_OBSERVATORY_READABILITY_V1_END */
+
+/* DWARFIUM_OBS_ACTIONS_AND_FIELDS_FIX_V2_START */
+/* This panel is a narrow sidebar even on a large desktop; use a container-based
+   single/two-column layout instead of viewport-based Tailwind breakpoints. */
+body .obs21-side-panel .obs-actions-grid {
+
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button {
+    display: flex !important;
+
+    justify-content: flex-start !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+
+    max-width: 100% !important;
+    min-height: 54px !important;
+
+    padding: 9px 12px !important;
+    white-space: normal !important;
+    overflow: hidden !important;
+    text-overflow: clip !important;
+    text-align: left !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content {
+
+    flex-flow: row wrap !important;
+
+
+    gap: 6px 9px !important;
+
+
+
+    line-height: 1.35 !important;
+
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content .block,
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content span:not(.q-icon) {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-icon {
+    flex: 0 0 auto !important;
+}
+/* Pad Quasar's CONTROL (not just its inner input) so label and value move
+   together; leave floating label transforms to Quasar. */
+body .obs-settings-panel .q-field .q-field__control {
+    box-sizing: border-box !important;
+    padding-left: 17px !important;
+    padding-right: 12px !important;
+}
+body .obs-settings-panel .q-field .q-field__control-container {
+    min-width: 0 !important;
+}
+body .obs-settings-panel .q-field .q-field__native,
+body .obs-settings-panel .q-field .q-field__input {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+/* DWARFIUM_OBS_ACTIONS_AND_FIELDS_FIX_V2_END */
+
+/* DWARFIUM_COMPACT_I18N_ACTIONS_V3_START
+   Compact action buttons in Observatory session sidebar. Keep the icon in its
+   own column; wrap only the translated label. Do not change other buttons. */
+body .obs21-side-panel .obs-actions-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)) !important;
+  gap: 4px 8px !important;
+  align-items: stretch !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button {
+  min-width: 0 !important;
+  min-height: 44px !important;
+  height: auto !important;
+  padding: 5px 8px !important;
+  border-radius: 8px !important;
+  align-items: center !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  text-align: left !important;
+  white-space: normal !important;
+  line-height: 1.22 !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-icon {
+  flex: 0 0 24px !important;
+  width: 24px !important;
+  font-size: 22px !important;
+  align-self: center !important;
+}
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content > .block,
+body .obs21-side-panel .obs-actions-grid > .q-btn.obs-action-button .q-btn__content > span:not(.q-icon) {
+  display: block !important;
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+  word-break: normal !important;
+  text-overflow: clip !important;
+  line-height: 1.22 !important;
+  text-align: left !important;
+}
+/* DWARFIUM_COMPACT_I18N_ACTIONS_V3_END */
+
+/* DWARFIUM_FIELD_INSETS_V3_START */
+/* Uniforme ruimte tussen veldrand en inhoud. Quasar beheert zelf de
+   floating-label animatie: de inset gaat op control-niveau zodat label
+   en waarde samen inspringen, ook bij een selectieveld. */
+body .nicegui-content .q-field--outlined .q-field__control,
+body .nicegui-content .q-field--filled .q-field__control {
+  box-sizing: border-box;
+  padding-inline-start: 15px !important;
+}
+/* Pairing (DWARF toevoegen) en manuele configuratie gebruiken eigen
+   custom control-stijlen; geef ze dezelfde comfortabele inspringing. */
+body .nicegui-content .obs-pair-panel .q-field__control,
+body .nicegui-content .obs-manual-panel .q-field__control {
+  padding-inline-start: 17px !important;
+}
+/* Behoud de bestaande instellingen-inset van 17px (niet reduceren). */
+body .nicegui-content .obs-settings-panel .q-field__control {
+  padding-inline-start: 17px !important;
+}
+/* Geef de inhoud voldoende ruimte maar raak Quasars label-transforms,
+   iconen en dropdownpijlen niet aan. */
+body .nicegui-content .q-field__control-container {
+  min-width: 0;
+}
+/* DWARFIUM_FIELD_INSETS_V3_END */
+
+/* DWARFIUM_CAMERA_FIELD_INSET_V1_START */
+/* Camera settings contain dense Quasar selects and number fields.
+   Apply the inset to the complete Quasar control, not just the input:
+   floating labels and values then move together. */
+body .nicegui-content .obs-session-camera-settings .q-field .q-field__control {
+  box-sizing: border-box;
+  padding-inline-start: 17px !important;
+  padding-inline-end: 5px !important;
+}
+body .nicegui-content .obs-session-camera-settings .q-field .q-field__control-container {
+  min-width: 0;
+}
+/* Preserve the select arrow / number-field controls at the right.
+   Don't override Quasar's label transforms or native/input padding. */
+/* DWARFIUM_CAMERA_FIELD_INSET_V1_END */
+
+/* DWARFIUM_PROGRAM_CHECKBOX_ALIGNMENT_V1_START */
+/* Only program editor > Actions. Keep NiceGUI/Quasar checkbox labels and callbacks intact. */
+body .obs-programs-content .obs30-editor-card .obs30-actions-grid {
+  align-items: stretch !important;
+  column-gap: 18px !important;
+  row-gap: 4px !important;
+}
+body .obs-programs-content .obs30-editor-card .obs30-actions-grid > .q-checkbox {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+body .obs-programs-content .obs30-editor-card .obs30-actions-grid > .q-checkbox .q-checkbox__inner {
+  flex: 0 0 auto !important;
+  align-self: center !important;
+  margin: 0 !important;
+}
+body .obs-programs-content .obs30-editor-card .obs30-actions-grid > .q-checkbox .q-checkbox__label {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  align-self: center !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  overflow-wrap: break-word !important;
+}
+/* DWARFIUM_PROGRAM_CHECKBOX_ALIGNMENT_V1_END */
+
+
+/* DWARFIUM_DEVICE_SCHEDULE_FIELD_INSET_V1_START */
+/* Planning op apparaat (components.schedule_editor): give Quasar input
+   values AND floating labels the same horizontal inset. Preserve
+   date/time icons, select arrows, label transitions and input logic. */
+body .nicegui-content .obs-programs-content .obs-programs-schedule-panel
+  .q-field--outlined .q-field__control,
+body .nicegui-content .obs-programs-content .obs-programs-schedule-panel
+  .q-field--filled .q-field__control {
+  box-sizing: border-box;
+  padding-inline-start: 16px !important;
+  padding-inline-end: 5px !important;
+}
+body .nicegui-content .obs-programs-content .obs-programs-schedule-panel
+  .q-field__control-container {
+  min-width: 0;
+}
+/* DWARFIUM_DEVICE_SCHEDULE_FIELD_INSET_V1_END */
+
+/* DWARFIUM - Planning op apparaat: lichte modus
+   Alleen toevoegen ONDERAAN components/observatory.css.
+   Geen Python-aanpassingen; originele CSS-regels blijven intact. */
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field .q-field__control {
+  box-sizing: border-box !important;
+  padding-inline: 15px !important;
+  background: #f8fbfe !important;
+  background-image: none !important;
+  border: 1px solid #b9cfdf !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  color: #17334d !important;
+}
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field:hover .q-field__control {
+  background: #f1f7fb !important;
+  border-color: #85afca !important;
+}
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field.q-field--focused .q-field__control,
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field:focus-within .q-field__control {
+  background: #ffffff !important;
+  border-color: #1685b3 !important;
+  box-shadow: 0 0 0 2px rgba(22,133,179,.12) !important;
+}
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field :is(.q-field__native,.q-field__input,.q-field__prefix,.q-field__suffix) {
+  color: #17334d !important;
+  -webkit-text-fill-color: #17334d !important;
+}
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field .q-field__label {
+  color: #527087 !important;
+}
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field :is(.q-field__marginal,.q-field__append,.q-field__prepend,.q-icon) {
+  color: #477b9a !important;
+}
+/* Quasar-underline neutraliseren; de rand hierboven is de enige omlijning. */
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field__control::before,
+body:not(.body--dark) .obs-programs-content .obs-programs-schedule-panel .q-field__control::after {
+  border-bottom: 0 !important;
+}
+body.body--dark .obs-programs-content .obs-programs-schedule-panel .q-field .q-field__control {
+    box-sizing: border-box !important;
+    padding-inline-start: 15px !important;
+}
+body .nicegui-content .obs-settings-recovery-card .q-field .q-field__control {
+    box-sizing: border-box !important;
+    padding-inline-start: 17px !important;
+}
+
+body .nicegui-content .obs-settings-recovery-card .q-field .q-field__control-container {
+    min-width: 0;
+}

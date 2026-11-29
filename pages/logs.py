@@ -88,6 +88,27 @@ def build_logs_page() -> None:
                 filter_input = ui.input(t("logs_filter_placeholder")).classes("flex-1 obs-logs-filter").props("outlined dense clearable")
                 autoscroll_cb = ui.checkbox(t("logs_autoscroll"), value=True).classes("obs-logs-autoscroll")
 
+            # Only the viewer is paused; logging to disk continues normally.
+            # A frozen snapshot also avoids text selection disappearing on refresh.
+            shown_lines: list[str] = []
+            with ui.row().classes("w-full items-center gap-2 flex-wrap"):
+                pause_cb = ui.checkbox(t("logs_pause_refresh"), value=False)
+
+                async def copy_visible_logs() -> None:
+                    if not shown_lines:
+                        ui.notify(t("logs_empty"), type="warning")
+                        return
+                    try:
+                        await ui.clipboard.write("\n".join(shown_lines))
+                    except Exception as exc:
+                        ui.notify(t("logs_copy_error", error=str(exc)), type="negative")
+                        return
+                    ui.notify(t("logs_copied", count=len(shown_lines)), type="positive")
+
+                ui.button(t("logs_copy_visible"), icon="content_copy", on_click=copy_visible_logs).props(
+                    "outline no-caps"
+                )
+
             log_area = ui.column().classes(
                 "w-full gap-0 obs-logs-console overflow-auto"
             )
@@ -107,6 +128,7 @@ def build_logs_page() -> None:
                 if needle:
                     lines = [line for line in lines if needle in line.lower()]
                 lines = lines[-_MAX_DISPLAYED_LINES:]
+                shown_lines[:] = lines
 
                 log_area.clear()
                 with log_area:
@@ -121,6 +143,7 @@ def build_logs_page() -> None:
                         f"getElement({log_area.id}).scrollHeight"
                     )
 
+            # Manual refresh/filtering is always available, even while paused.
             filter_input.on_value_change(lambda _: _refresh())
-            ui.timer(_POLL_INTERVAL_S, _refresh)
+            ui.timer(_POLL_INTERVAL_S, lambda: None if pause_cb.value else _refresh())
             _refresh()

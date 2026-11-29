@@ -903,3 +903,9 @@ TRANSLATIONS.update({
     "combined_schedule_device_error_-11504": "Échec du calibrage"
 })
 # END Dwarfium Lite combined program schedule translations
+
+# OBSERVATORY_SESSION_I18N_V1
+TRANSLATIONS.update({'obs_session_live_kicker': 'OBSERVATION EN DIRECT', 'obs_session_control_heading': 'Vue caméra et commandes', 'obs_session_camera_view': 'Vue caméra', 'obs_session_device_actions': 'Capture et appareil', 'obs_session_positioning': 'Positionnement', 'obs_session_automation': 'AUTOMATISATION', 'obs_session_run_program': 'Exécuter un programme', 'obs_session_advanced_axis': 'Positionnement des axes (avancé)'})
+
+# Dwarfium log controls: pause + copy (local patch)
+TRANSLATIONS.update({'logs_pause_refresh': 'Suspendre l’actualisation', 'logs_copy_visible': 'Copier les lignes affichées', 'logs_copied': '{count} lignes copiées.', 'logs_copy_error': 'Impossible de copier les logs : {error}'})

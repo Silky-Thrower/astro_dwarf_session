@@ -903,3 +903,9 @@ TRANSLATIONS.update({
     "combined_schedule_device_error_-11504": "Calibration failed"
 })
 # END Dwarfium Lite combined program schedule translations
+
+# OBSERVATORY_SESSION_I18N_V1
+TRANSLATIONS.update({'obs_session_live_kicker': 'LIVE OBSERVATION', 'obs_session_control_heading': 'Camera view & controls', 'obs_session_camera_view': 'Camera view', 'obs_session_device_actions': 'Capture & device', 'obs_session_positioning': 'Positioning', 'obs_session_automation': 'AUTOMATION', 'obs_session_run_program': 'Run program', 'obs_session_advanced_axis': 'Motor axis positioning (advanced)'})
+
+# Dwarfium log controls: pause + copy (local patch)
+TRANSLATIONS.update({'logs_pause_refresh': 'Pause auto-refresh', 'logs_copy_visible': 'Copy visible logs', 'logs_copied': 'Copied {count} log lines.', 'logs_copy_error': 'Could not copy logs: {error}'})
