@@ -65,20 +65,21 @@ Astro Dwarf Session automates and monitors imaging sessions for Dwarf II, Dwarf 
 - **Checks what the Dwarf actually saved**: a **View** / **Check** button on finished programs and native schedule tasks finds the session in the Dwarf's album and shows images stacked / taken, integration time and the stacked thumbnail; the counts are then kept and shown directly in the lists.
 - **Archives a session with [Dwarfium Scope Archive](https://github.com/stevejcl/dwarfium-scope-archive)** in one click — it imports that session from the Dwarf and opens its Transfer page with it preselected (see below).
 - **Lets you browse the sessions already on the device** — a dedicated explorer lists real astro sessions straight from the Dwarf's own storage, sorted newest first, with thumbnails and a one-click enlarged view showing target, date, exposure, gain, and IR filter, and the stacked image to download (JPG, or the Dwarf's own PNG).
-- **Keeps a live step-by-step trace** of what a running program is doing, and a full log viewer for anything that needs a closer look.
+- **Keeps a live step-by-step trace** of what a running program is doing. The dedicated log viewer offers live updates, text filtering, automatic scrolling, a **Pause refresh** control so you can select text without the view changing, and a **Copy visible logs** button (up to 1,000 displayed lines). A shortcut to the logs is available in the interface.
 - **Watch mode** (`/watch`) — a read-only dashboard and per-device view for spectators on the same network: live camera preview, battery/temperature, capture progress, exposure/gain/filter. No path in this mode can ever send a command to a device, by construction, so it's safe to hand someone the link without handing over control.
 - **Installs to your phone's home screen** as a standalone app (no browser address bar) via built-in PWA support.
-- **English, French, and Dutch**, and any other language added as a locale file (see [Adding a language](#adding-a-language)).
+- **English, French, and Dutch**, and any other language added as a locale file (see [Adding a language](#adding-a-language)). Session controls and the log viewer use localized labels.
+- **Observatory interface** with responsive layouts and light/dark themes. Recent refinements improve action-label wrapping, checkbox alignment, and form-field spacing in the program editor, native device schedule, Bluetooth recovery, and manual IP settings.
 
 ## Installation
 
-### Dwarfium Lite Observatory â€” Windows quick start
+### Dwarfium Lite Observatory — Windows quick start
 
 This branch (`dwarfium-lite-observatory`) adds the Observatory interface, Dutch localization, and an automatic Windows launcher to the original [Astro Dwarf Session](https://github.com/stevejcl/astro_dwarf_session).
 
 **Requirements:** Windows; Python 3.12+ available through `py -3` or `python`; Git installed (used by the DWARF API dependency); and an internet connection for the initial setup.
 
-1. On GitHub, select the **`dwarfium-lite-observatory`** branch and choose **Code â†’ Download ZIP**. Extract the entire project to a writable folder. Alternatively, clone the branch:
+1. On GitHub, select the **`dwarfium-lite-observatory`** branch and choose **Code → Download ZIP**. Extract the entire project to a writable folder. Alternatively, clone the branch:
 
    ```powershell
    git clone --branch dwarfium-lite-observatory https://github.com/Silky-Thrower/astro_dwarf_session.git
@@ -98,7 +99,7 @@ This branch (`dwarfium-lite-observatory`) adds the Observatory interface, Dutch 
 | **5** | Check FFmpeg availability |
 | **0** | Exit |
 
-FFmpeg is **optional**. Option **4** downloads the FFmpeg Essentials ZIP, checks the published SHA-256, and installs its binaries into `launcher/tools/ffmpeg/` without changing the system PATH. Without FFmpeg, RTSP live preview is unavailable, but other features can run. See [launcher/README.md](launcher/README.md).
+FFmpeg is **optional**. Option **4** first checks a verified local archive cache, then tries GitHub release sources (GyanD and BtbN), with Gyan.dev as a fallback. Available checksums are used to verify downloaded archives; the launcher checks the extracted executable before installing it into `launcher/tools/ffmpeg/` without changing the system PATH. Verified downloaded archives can be reused from `%LOCALAPPDATA%\DwarfiumLite\ffmpeg-cache` for subsequent installations. Without FFmpeg, RTSP live preview is unavailable, but other features can run. See [launcher/README.md](launcher/README.md).
 
 The launcher skips reinstalling dependencies on later starts when the requirements and local installation have not changed. The first setup requires network access. No Windows administrator rights or PowerShell activation is necessary for the launcher itself.
 
@@ -130,7 +131,7 @@ Open the URL/port shown by the application from another browser on the same netw
 ## Usage
 
 ### Sites
-Before pairing or configuring a device, it helps to have at least one Site set up: `/sites` lets you name a Wi-Fi network + location (with a "use current location" button, browser-based) once and reuse it everywhere. Every place that needs a Wi-Fi/location pair — pairing a new device, the no-Bluetooth manual config wizard, a device's own settings page — has a Site picker with an inline "+" to create one on the spot, so you're never forced to leave the page you're on just to set up the first Site.
+Before pairing or configuring a device, it helps to have at least one Site set up: `/sites` lets you name a Wi-Fi network + location (with a "use current location" button, browser-based) once and reuse it everywhere. Browser geolocation first requests high accuracy, then retries with lower accuracy if the position is unavailable or times out. It requires browser and operating-system location permission and an available location provider; a saved Site or manually entered coordinates remain the reliable fallback. Every place that needs a Wi-Fi/location pair — pairing a new device, the no-Bluetooth manual config wizard, a device's own settings page — has a Site picker with an inline "+" to create one on the spot, so you're never forced to leave the page you're on just to set up the first Site.
 
 ### Pairing a device
 From the dashboard, tap **+** to pair a new Dwarf over Bluetooth — pick a Site (for its Wi-Fi credentials and location) and it walks you through selecting the device and joining that network. Once paired, the device shows up on the dashboard permanently (until you remove it).
@@ -198,14 +199,14 @@ A standalone planning page, separate from the main app's own pages — open `/mo
 `/watch` is a separate, read-only dashboard meant for someone to look at your session without being able to touch it — no capture, connect, disconnect, or settings controls exist anywhere in this mode's code, so there's no path by which opening it could ever send a command to a device. Useful for sharing progress with someone else on the same network (or just for a second screen) without worrying about a stray tap changing a setting mid-capture.
 
 ### Logs
-A dedicated `/logs` page tails the shared log file live, with a text filter — useful for anything the on-screen step trace doesn't cover in enough detail.
+A dedicated `/logs` page tails the shared log file, with a text filter and automatic refresh every three seconds. Use **Pause refresh** when selecting or inspecting text; it pauses only the viewer, not logging to disk. **Copy visible logs** copies the currently displayed (and filtered) lines to the clipboard, up to 1,000 lines. Manual refresh and filtering remain available while paused. The page also shows the local log-file path and LAN access address.
 
 ### Adding a language
 The interface texts live in `components/locales/<code>.py` (`en.py` is the reference; a key missing elsewhere falls back to English). Languages are found at startup: no code change is needed to add one.
 
 1. Create the template from English: `python tools/check_i18n.py --new de "Deutsch"` writes `components/locales/de.py`, every value marked `# TODO`, with `ENABLED = False` (not offered yet).
 2. Translate the values (keep `{placeholders}` such as `{name}` as they are) and remove the `# TODO`s as you go.
-3. Set `ENABLED = True` and restart the app: the language button of the home page (EN / FR) becomes a menu listing every enabled language.
+3. Set `ENABLED = True` and restart the app: the language button of the home page (EN / FR / NL) becomes a menu listing every enabled language.
 4. `python tools/check_i18n.py --lang de` lists the keys still missing or identical to English.
 
 With the packaged app (no Python needed), the locale files are also next to the executable in `components/locales/`, and that folder is read first: copy `en.py` there as `de.py`, set `LANGUAGE_NAME = "Deutsch"` and `ENABLED = True`, translate, and restart. Send the finished file to have it included.
