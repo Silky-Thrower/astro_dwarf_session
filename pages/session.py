@@ -1147,9 +1147,9 @@ def build_session_page() -> None:
             # session_view already had to be fixed for.
             @ui.refreshable
             def shooting_schedule_view() -> None:
-                with ui.card().classes("w-full p-0"), ui.expansion(
+                with ui.card().classes("ads-schedule-card w-full p-0"), ui.expansion(
                     t("sched_section_title"), icon="event_note",
-                ).classes("w-full").bind_value(_get_schedule_section_box(dwarf_uid), "value"):
+                ).classes("ads-schedule-expansion w-full").bind_value(_get_schedule_section_box(dwarf_uid), "value"):
                     # Same timezone the schedule editor used to type these
                     # times in, so a synced task reads back at the hour it
                     # was entered (None = this PC's local time).
@@ -1170,9 +1170,9 @@ def build_session_page() -> None:
                     else:
                         shown = _schedules_shown_count.get(dwarf_uid, 3)
                         for sc in cached_scheds[:shown]:
-                            with ui.card().classes("w-full q-pa-sm q-mb-xs"):
-                                with ui.row().classes("w-full items-center gap-2"):
-                                    ui.label(f"{sc['name']} — {_schedule_status_text(sc, sched_tz)}").classes("font-medium text-sm flex-1")
+                            with ui.card().classes("ads-schedule-item w-full q-pa-sm q-mb-xs"):
+                                with ui.row().classes("ads-schedule-item-header w-full items-center gap-2"):
+                                    ui.label(f"{sc['name']} — {_schedule_status_text(sc, sched_tz)}").classes("ads-schedule-item-title font-medium text-sm flex-1")
                                     ui.button(
                                         icon="delete",
                                         on_click=lambda _, sid=sc["scheduleId"], sname=sc["name"]: _handle_delete_schedule(
@@ -1231,9 +1231,9 @@ def build_session_page() -> None:
                                         else:
                                             label, icon = t("task_check"), "fact_check"
                                             color = "warning" if warning else "negative"
-                                        with ui.row().classes("w-full items-center gap-1 no-wrap"):
+                                        with ui.row().classes("ads-schedule-task w-full items-center gap-1"):
                                             ui.label(line).classes(
-                                                f"text-xs flex-1 {'text-warning' if warning else 'text-grey-7'}"
+                                                f"ads-schedule-task-label text-xs flex-1 {'text-warning' if warning else 'text-grey-7'}"
                                             )
                                             ui.button(
                                                 label,
@@ -1244,7 +1244,7 @@ def build_session_page() -> None:
                                                 ),
                                             ).props(f"flat dense no-caps size=sm color={color}")
                                     else:
-                                        ui.label(line).classes("text-xs text-grey-7")
+                                        ui.label(line).classes("ads-schedule-task-label text-xs text-grey-7")
                         if len(cached_scheds) > shown:
                             ui.button(
                                 t("sched_show_more", count=len(cached_scheds) - shown),

@@ -654,3 +654,98 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Shared automation components */
+
+.ads-program-workspace,
+.ads-program-idle,
+.ads-program-upload,
+.ads-program-progress,
+.ads-schedule-card,
+.ads-schedule-expansion,
+.ads-schedule-item {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-program-name {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ads-program-progress {
+    gap: 6px;
+}
+
+.ads-program-progress:empty {
+    display: none;
+}
+
+.ads-program-step,
+.ads-program-running {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    box-sizing: border-box;
+}
+
+.ads-program-step-icon {
+    flex-shrink: 0;
+}
+
+.ads-program-step-label,
+.ads-schedule-item-title,
+.ads-schedule-task-label {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.ads-program-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ads-program-actions .q-btn {
+    min-height: 42px;
+    max-width: 100%;
+}
+
+.ads-program-result {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ads-schedule-item-header {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.ads-schedule-item-header .q-btn,
+.ads-schedule-task .q-btn {
+    flex-shrink: 0;
+}
+
+.ads-schedule-task {
+    flex-wrap: wrap;
+    min-width: 0;
+    padding-block: 4px;
+    box-sizing: border-box;
+}
+
+.ads-schedule-task-label {
+    flex: 1 1 12rem;
+}
