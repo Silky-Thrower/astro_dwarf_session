@@ -226,3 +226,46 @@
 .ads-telemetry-battery.is-charging .ads-battery-bolt {
     display: block;
 }
+
+
+/* Session: shared responsive structure */
+
+.ads-session {
+    width: 100%;
+    max-width: 1600px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-session-navigation {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}
+
+.ads-session-stage {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+.ads-session .ads-stage-left,
+.ads-session .ads-stage-right,
+.ads-session .ads-stage-main,
+.ads-session .ads-stage-side,
+.ads-session .ads-stage-actions,
+.ads-session .ads-stage-position {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ads-session-instruments {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+}

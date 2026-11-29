@@ -659,10 +659,10 @@ def build_session_page() -> None:
         # ads-page: the width the live view / controls layout reacts to (assets/themes/base.css);
         # xl and above are wider than before so that the two columns fit
         with ui.column().classes(
-            "ads-page w-full max-w-md md:max-w-lg lg:max-w-3xl xl:max-w-5xl 2xl:max-w-[1280px] mx-auto gap-3 p-4"
+            "ads-page ads-session w-full mx-auto gap-3 p-4"
         ):
             theme_banner()
-            with ui.row().classes("items-center justify-between w-full"):
+            with ui.row().classes("ads-pageheader ads-session-navigation items-center justify-between w-full"):
                 ui.button(icon="arrow_back", on_click=lambda: ui.navigate.to("/")).props(
                     "flat round"
                 )
@@ -935,7 +935,7 @@ def build_session_page() -> None:
 
                     # --- Hardware status --------------------------------------
                     if session.is_connected:
-                        with ui.row().classes("ads-instruments w-full gap-2"):
+                        with ui.row().classes("ads-instruments ads-session-instruments w-full gap-2"):
                             battery = full_status.get("BatteryLevelDwarf")
                             _metric_card(
                                 t("battery"), battery, "%",
@@ -1014,7 +1014,7 @@ def build_session_page() -> None:
             # one the two wrappers disappear (display: contents) and the
             # blocks stack in this order: live view, camera settings,
             # actions, positioning (assets/themes/base.css).
-            with ui.element("div").classes("ads-stage"):
+            with ui.element("div").classes("ads-stage ads-session-stage"):
                 with ui.column().classes("ads-stage-left"):
                     with ui.column().classes("ads-stage-main"):
                         if actions_session is not None:

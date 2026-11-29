@@ -38,3 +38,24 @@
     margin-inline: 0;
     box-sizing: border-box;
 }
+
+
+/* Session width containment */
+
+.ads-session {
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-inline: 12px !important;
+}
+
+.ads-session > .ads-banner,
+.ads-session > .ads-session-navigation,
+.ads-session > .ads-session-stage {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin-inline: 0;
+    box-sizing: border-box;
+}
