@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
 from nicegui import ui
 
-from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t
+from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t, use_language
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
 
@@ -20,7 +21,8 @@ except ModuleNotFoundError as error:
         raise
     observatory_header = None
 
-ASSET = Path(__file__).resolve().parent.parent / "assets" / "mosaic_planner.html"
+_BASE_DIR = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+ASSET = _BASE_DIR / "assets" / "mosaic_planner.html"
 STATIC_KEY = re.compile(r"\[\[(\w+)\]\]")
 JS_KEY = re.compile(r"\btr\('([a-z_]+)'")
 # Some keys are chosen conditionally in JavaScript.
@@ -30,8 +32,10 @@ DYNAMIC_KEYS = ("connected", "disconnected", "choose_device", "no_devices",
 
 def register_mosaic_planner() -> None:
     @ui.page("/mosaic-planner")
-    def mosaic_planner(dwarf_uid: str = "") -> None:
-        language = get_language()
+    def mosaic_planner(dwarf_uid: str = "", lang: str = "") -> None:
+        # ?lang=fr in the link (Scope Archive, bookmarks, the old /...-fr links):
+        # this page only, the installation language is left as it is
+        language = use_language(lang)
         title = t("mosaic_title")
         add_pwa_head_tags()
         apply_theme()
@@ -51,9 +55,11 @@ def register_mosaic_planner() -> None:
                     ui.label("Dwarfium Lite").classes("text-lg font-bold")
                 ui.space()
 
+                page_url = "/mosaic-planner" + ("?dwarf_uid=" + quote(dwarf_uid, safe="") if dwarf_uid else "")
+
                 def switch_language(code: str) -> None:
                     set_language(code)
-                    ui.navigate.reload()
+                    ui.navigate.to(page_url)   # without ?lang=, or it would win over the choice
 
                 if len(AVAILABLE_LANGUAGES) > 1:
                     with ui.button(language.upper(), icon="language").props("flat no-caps"):

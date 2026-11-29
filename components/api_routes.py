@@ -283,14 +283,22 @@ def register_api_routes() -> None:
             )
         return FileResponse(catalog_path, media_type="text/html")
 
-    from fastapi.responses import RedirectResponse
+    # The Milky Way mosaic planner and the combined programs page are pages of
+    # the app itself (shell, i18n through t(), the language of a link in
+    # ?lang=), not two standalone HTML copies per language any more.
     from components.mosaic_planner import register_mosaic_planner
+    from components.program_schedule import register_program_schedule
 
     register_mosaic_planner()
+    register_program_schedule()
 
     @app.get("/mosaic-planner-{lang}", include_in_schema=False)
     def mosaic_planner_legacy(lang: str):
-        return RedirectResponse("/mosaic-planner", status_code=302)
+        """The former /mosaic-planner-fr and -en links keep working (README,
+        bookmarks): redirected to the page, in the language of the link."""
+        from urllib.parse import urlencode
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse("/mosaic-planner?" + urlencode({"lang": lang}), status_code=302)
 
     @app.get("/api/dwarfs")
     def api_dwarfs():
@@ -352,17 +360,18 @@ def register_api_routes() -> None:
                 print(f"[open-page] front: {e}")
         return {"shown": shown}
 
-    from urllib.parse import urlencode
-    from fastapi.responses import RedirectResponse
-    from components.program_schedule import register_program_schedule
-
-    register_program_schedule()
-
     @app.get("/Program-{lang}", include_in_schema=False)
     @app.get("/Program-{lang}/{dwarf_uid}", include_in_schema=False)
-    def program_page(lang: str, dwarf_uid: str | None = None):
-        query = "?" + urlencode({"dwarf_uid": dwarf_uid}) if dwarf_uid else ""
-        return RedirectResponse("/program-schedule" + query, status_code=302)
+    def program_page_legacy(lang: str, dwarf_uid: str | None = None):
+        """The former /Program-fr/<dwarf_uid> links (plan_target.html, Dwarfium
+        Scope Archive, bookmarks) keep working: redirected to the page, with
+        the language and the Dwarf of the link."""
+        from urllib.parse import urlencode
+        from fastapi.responses import RedirectResponse
+        query = {"lang": lang}
+        if dwarf_uid:
+            query["dwarf_uid"] = dwarf_uid
+        return RedirectResponse("/program-schedule?" + urlencode(query), status_code=302)
 
     @app.get("/plan-target")
     def plan_target_page():

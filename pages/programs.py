@@ -14,10 +14,7 @@ from __future__ import annotations
 import os
 import uuid
 from datetime import datetime
-
-from urllib.parse import quote as _quote_mosaic_uid
-
-from urllib.parse import quote as _quote_schedule_uid
+from urllib.parse import quote
 
 from nicegui import run, ui
 
@@ -109,7 +106,7 @@ def build_programs_page() -> None:
                 # The planner shares the app shell and opens for this DWARF.
                 ui.button(
                     icon="grid_view",
-                    on_click=lambda: ui.navigate.to("/mosaic-planner?dwarf_uid=" + _quote_mosaic_uid(dwarf_uid, safe="")),
+                    on_click=lambda: ui.navigate.to("/mosaic-planner?dwarf_uid=" + quote(dwarf_uid, safe="")),
                 ).props("flat round").tooltip(t("mosaic_planner_link"))
                 # Combined "local programs + native on-device schedule"
                 # page (components/api_routes.py's /Program-{lang} route,
@@ -122,7 +119,7 @@ def build_programs_page() -> None:
                 # making the person pick it again on the new page.
                 ui.button(
                     icon="event_note",
-                    on_click=lambda: ui.navigate.to("/program-schedule?dwarf_uid=" + _quote_schedule_uid(dwarf_uid, safe="")),
+                    on_click=lambda: ui.navigate.to("/program-schedule?dwarf_uid=" + quote(dwarf_uid, safe="")),
                 ).props("flat round").tooltip(t("program_page_link"))
                 ui.space()
                 # Variable stars, optional (user-requested Oct 2026): turns

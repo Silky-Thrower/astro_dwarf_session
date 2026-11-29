@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
 
 from nicegui import ui
 
-from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t
+from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t, use_language
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
 
@@ -20,15 +21,18 @@ except ModuleNotFoundError as error:
         raise
     observatory_header = None
 
-ASSET = Path(__file__).resolve().parent.parent / "assets" / "program_schedule.html"
+_BASE_DIR = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parent.parent
+ASSET = _BASE_DIR / "assets" / "program_schedule.html"
 STATIC_KEY = re.compile(r"\[\[(\w+)\]\]")
 JS_KEY = re.compile(r"""\btr\(['"]([a-z_]+)['"]""")
 DEVICE_ERROR_KEYS = ("device_error_-16310", "device_error_-11504")
 
 def register_program_schedule() -> None:
     @ui.page("/program-schedule")
-    def program_schedule(dwarf_uid: str = "") -> None:
-        language = get_language()
+    def program_schedule(dwarf_uid: str = "", lang: str = "") -> None:
+        # ?lang=fr in the link (Scope Archive, bookmarks, the old /...-fr links):
+        # this page only, the installation language is left as it is
+        language = use_language(lang)
         title = t("combined_schedule_title")
         add_pwa_head_tags()
         apply_theme()
@@ -48,9 +52,11 @@ def register_program_schedule() -> None:
                     ui.label("Dwarfium Lite").classes("text-lg font-bold")
                 ui.space()
 
+                page_url = "/program-schedule" + ("?dwarf_uid=" + quote(dwarf_uid, safe="") if dwarf_uid else "")
+
                 def switch_language(code: str) -> None:
                     set_language(code)
-                    ui.navigate.reload()
+                    ui.navigate.to(page_url)   # without ?lang=, or it would win over the choice
 
                 if len(AVAILABLE_LANGUAGES) > 1:
                     with ui.button(language.upper(), icon="language").props("flat no-caps"):
