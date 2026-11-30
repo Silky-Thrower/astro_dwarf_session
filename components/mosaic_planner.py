@@ -13,6 +13,7 @@ from nicegui import ui
 from components.i18n import AVAILABLE_LANGUAGES, get_language, set_language, t, use_language
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.target_selector import build_target_selector
 
 from components.observatory_shell import observatory_header
 
@@ -37,10 +38,19 @@ def register_mosaic_planner() -> None:
         ui.page_title(f"{title} | Dwarfium Lite")
         ui.add_head_html(f'<script>document.documentElement.lang = {json.dumps(language)};</script>')
 
-        page_url = "/mosaic-planner" + (
-            "?dwarf_uid=" + quote(dwarf_uid, safe="")
-            if dwarf_uid else ""
-        )
+        from urllib.parse import urlencode
+        from nicegui import context
+
+        params = [
+            (key, value)
+            for key, value in context.client.request.query_params.multi_items()
+            if key != "lang"
+        ]
+
+        page_url = "/mosaic-planner"
+
+        if params:
+            page_url += "?" + urlencode(params)
 
         with ui.column().classes("ads-page ads-shell-page w-full mx-auto gap-3 p-4"):
             observatory_header(
@@ -48,6 +58,16 @@ def register_mosaic_planner() -> None:
                 dwarf_uid=dwarf_uid,
                 page_url=page_url,
             )
+
+            with ui.expansion(
+                t("mosaic_title"),
+                icon="search",
+                value=False,
+            ).classes("ads-target-selector-expansion w-full"):
+                build_target_selector(
+                    dwarf_uid=dwarf_uid,
+                    current_page="mosaic",
+                )
 
             template = ASSET.read_text(encoding="utf-8")
             style, rest = template.split("</style>", 1)
@@ -73,6 +93,43 @@ def register_mosaic_planner() -> None:
                         panel.dataset.mosaicReady = 'true';
                         const config = {config};
                         {script}
+
+                        const targetQuery = new URLSearchParams(
+                            window.location.search
+                        );
+
+                        if (
+                            targetQuery.has('ra')
+                            && targetQuery.has('dec')
+                        ) {{
+                            const targetRa = Number(
+                                targetQuery.get('ra')
+                            );
+
+                            const targetDec = Number(
+                                targetQuery.get('dec')
+                            );
+
+                            if (
+                                Number.isFinite(targetRa)
+                                && Number.isFinite(targetDec)
+                                && targetRa >= 0
+                                && targetRa < 24
+                                && targetDec >= -90
+                                && targetDec <= 90
+                            ) {{
+                                document.getElementById(
+                                    'centerRa'
+                                ).value = targetRa;
+
+                                document.getElementById(
+                                    'centerDec'
+                                ).value = targetDec;
+
+                                drawSkyChart();
+                            }}
+                        }}
+
                     }})();
                 """)
 

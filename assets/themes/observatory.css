@@ -1003,3 +1003,65 @@ body.body--dark .ads-shell-button:hover {
 body.body--dark .ads-shell-preferences .q-btn {
     color: #9bc9eb;
 }
+
+
+/* Observatory target planner */
+
+.ads-target-page .ads-target-planner .card {
+    border-radius: 12px;
+    border-color: var(--astro-border);
+    background: var(--astro-panel);
+}
+
+.ads-target-page .ads-target-planner h1 {
+    font-size: clamp(1.35rem, 2.6vw, 1.8rem);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ads-target-page .ads-target-planner input,
+.ads-target-page .ads-target-planner select {
+    border-radius: 8px;
+}
+
+.ads-target-page .ads-target-planner button.send {
+    min-height: 44px;
+    border-radius: 8px;
+    background: #236347;
+    color: #ffffff;
+}
+
+body.body--dark .ads-target-page .ads-target-planner .modes label.on {
+    border-color: #64d9f8;
+    background: rgba(100, 217, 248, .08);
+}
+
+
+/* Observatory astronomical target selector */
+
+.ads-page .ads-target-selector {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-target-selector-title {
+    color: var(--astro-text);
+}
+
+.ads-target-selector .ads-target-choice {
+    color: #216b9c;
+    border-radius: 8px;
+}
+
+body.body--dark .ads-target-selector .ads-target-choice {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-target-selector .ads-target-selected-info {
+    color: #73db9a;
+}
+
+.ads-target-selector .ads-target-choice:hover {
+    background: rgba(77, 163, 255, .08);
+}

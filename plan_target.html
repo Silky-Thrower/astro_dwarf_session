@@ -319,7 +319,19 @@ fetch('/api/dwarfs').then(r => r.json()).then(d => {
   $('dwarf').innerHTML = devices.length ? devices.map(x => '<option value="' + esc(x.dwarfUid) + '">' + esc(x.name) +
     (x.model ? ' (' + esc(x.model) + ')' : '') + ' — ' + (x.connected ? (x.busy ? TXT.busy : TXT.connected) : TXT.offline) + '</option>').join('')
     : '<option value="">' + TXT.none + '</option>';
-  if (prefs.dwarf && devices.some(x => x.dwarfUid === prefs.dwarf)) $('dwarf').value = prefs.dwarf;
+  const requestedDwarf = q.get('dwarf_uid');
+
+  if (
+    requestedDwarf &&
+    devices.some(x => x.dwarfUid === requestedDwarf)
+  ) {
+    $('dwarf').value = requestedDwarf;
+  } else if (
+    prefs.dwarf &&
+    devices.some(x => x.dwarfUid === prefs.dwarf)
+  ) {
+    $('dwarf').value = prefs.dwarf;
+  }
   applyLimits(); updateMode();
 }).catch(e => { $('dwarf').innerHTML = '<option value="">' + esc(fill(TXT.failed, { r: e.message })) + '</option>'; });
 

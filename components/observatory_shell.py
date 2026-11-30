@@ -113,6 +113,16 @@ def observatory_header(
                                 "/mosaic-planner" + query
                             ),
                         )
+                        ui.menu_item(
+                            {
+                                "en": "Plan Target",
+                                "fr": "Planifier les cibles",
+                                "nl": "Objecten plannen",
+                            }.get(language, "Plan Target"),
+                            on_click=lambda: navigate(
+                                "/plan-target" + query
+                            ),
+                        )
 
                 if uid:
                     ui.button(
