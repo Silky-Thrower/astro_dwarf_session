@@ -102,13 +102,13 @@ def observatory_header(
                 ):
                     with ui.menu():
                         ui.menu_item(
-                            t("combined_schedule_title"),
+                            {"en": "Combined schedule", "fr": "Planning combiné", "nl": "Gecombineerde planning"}.get(language, "Combined schedule"),
                             on_click=lambda: navigate(
                                 "/program-schedule" + query
                             ),
                         )
                         ui.menu_item(
-                            t("mosaic_title"),
+                            {"en": "Mosaic Planner", "fr": "Planificateur de mosaïques", "nl": "Mozaïekplanner"}.get(language, "Mosaic Planner"),
                             on_click=lambda: navigate(
                                 "/mosaic-planner" + query
                             ),
@@ -126,7 +126,7 @@ def observatory_header(
 
                 if uid:
                     ui.button(
-                        t("explorer"),
+                        {"en": "Explorer", "fr": "Explorateur", "nl": "Verkenner"}.get(language, "Explorer"),
                         icon="photo_library",
                         on_click=lambda: navigate(
                             "/session/" + uid + "/explorer"
@@ -136,7 +136,7 @@ def observatory_header(
                     )
 
                     ui.button(
-                        t("settings"),
+                        t("open_settings"),
                         icon="settings",
                         on_click=lambda: navigate(
                             "/session/" + uid + "/settings"
