@@ -1022,3 +1022,282 @@ body.body--dark .ads-target-page .ads-target-planner.ads-target-planner {
     color: var(--astro-muted);
     text-align: center;
 }
+
+
+/* Smart observation planner */
+
+.ads-smart-expansion,
+.ads-smart-planner,
+.ads-smart-results {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-smart-planner {
+    padding: 16px;
+    gap: 12px;
+    container-type: inline-size;
+    container-name: smart-planner;
+}
+
+.ads-smart-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-help {
+    font-size: .85rem;
+    color: var(--astro-muted);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-input-grid,
+.ads-smart-results-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    width: 100%;
+    min-width: 0;
+}
+
+@container smart-planner (min-width: 560px) {
+
+    .ads-smart-input-grid,
+    .ads-smart-results-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@container smart-planner (min-width: 1050px) {
+
+    .ads-smart-results-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.ads-smart-object {
+    width: 100%;
+    min-width: 0;
+    padding: 14px;
+    gap: 8px;
+    box-sizing: border-box;
+}
+
+.ads-smart-object-name {
+    font-weight: 600;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-object-status {
+    font-weight: 600;
+    font-size: .9rem;
+}
+
+.ads-smart-window {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-action,
+.ads-smart-find {
+    min-height: 42px;
+}
+
+.ads-smart-action .block,
+.ads-smart-find .block {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-object.is-good .ads-smart-object-status {
+    color: #188148;
+}
+
+.ads-smart-object.is-limited .ads-smart-object-status {
+    color: #956114;
+}
+
+.ads-smart-object.is-unavailable .ads-smart-object-status {
+    color: #ae3134;
+}
+
+body.body--dark .ads-smart-object.is-good .ads-smart-object-status {
+    color: #73db9a;
+}
+
+body.body--dark .ads-smart-object.is-limited .ads-smart-object-status {
+    color: #f1c273;
+}
+
+body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
+    color: #ff9a9e;
+}
+
+
+/* Astronomical reference thumbnails */
+
+.ads-smart-thumbnail,
+.ads-smart-thumbnail-placeholder {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #080d16;
+}
+
+.ads-smart-thumbnail .q-img__image {
+    object-fit: contain !important;
+}
+
+.ads-smart-thumbnail-placeholder {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    color: #8da5bf;
+    font-size: .8rem;
+}
+
+.ads-smart-thumbnail-placeholder .q-icon {
+    font-size: 2rem;
+}
+
+.ads-smart-image-caption {
+    color: var(--astro-muted);
+    font-size: .72rem;
+}
+
+.ads-smart-image-credit {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    color: var(--astro-muted);
+    font-size: .7rem;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-image-credit a {
+    color: inherit;
+}
+
+.ads-smart-object {
+    align-content: start;
+}
+
+
+/* Compact observation cards V1.2 */
+
+.ads-smart-results-grid {
+    align-items: stretch;
+}
+
+.ads-smart-object {
+    height: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    align-content: start;
+    align-items: stretch;
+    padding: 14px;
+    gap: 9px;
+}
+
+.ads-smart-object-header {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ads-smart-object-identity {
+    width: 100%;
+    min-width: 0;
+    padding-top: 4px;
+    gap: 5px;
+}
+
+.ads-smart-object-name {
+    font-size: 1.05rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-thumbnail-frame {
+    display: block;
+    position: relative;
+    width: 160px;
+    height: 120px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    background: #080d16;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.ads-smart-thumbnail-frame .ads-smart-thumbnail,
+.ads-smart-thumbnail-frame .ads-smart-thumbnail-placeholder {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    border: 0;
+    border-radius: 0;
+}
+
+.ads-smart-thumbnail-frame .q-img__image {
+    object-fit: contain !important;
+}
+
+.ads-smart-thumbnail-frame .q-img__container {
+    width: 100%;
+    height: 100%;
+}
+
+.ads-smart-image-credit {
+    width: 100%;
+    min-width: 0;
+    gap: 4px;
+    font-size: .68rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.ads-smart-image-credit a,
+.ads-smart-image-credit .text-xs {
+    font-size: inherit;
+}
+
+.ads-smart-object-divider {
+    width: 100%;
+}
+
+.ads-smart-object .ads-smart-action {
+    min-height: 40px;
+}
+
+@container smart-planner (max-width: 420px) {
+
+    .ads-smart-object-header {
+        grid-template-columns: 112px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .ads-smart-thumbnail-frame {
+        width: 112px;
+        height: 84px;
+    }
+
+    .ads-smart-object-name {
+        font-size: .95rem;
+    }
+}

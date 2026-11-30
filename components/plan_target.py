@@ -14,6 +14,7 @@ from components.i18n import use_language
 from components.observatory_shell import observatory_header
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
+from components.observation_planner import build_observation_planner
 from components.target_selector import (
     build_target_selector,
     target_text,
@@ -137,6 +138,23 @@ def register_plan_target() -> None:
                 dwarf_uid=dwarf_uid,
                 page_url=page_url,
             )
+
+            with ui.expansion(
+                {
+                    "en": "What can I photograph tonight?",
+                    "nl": "Wat kan ik vannacht fotograferen?",
+                    "fr": "Que puis-je photographier cette nuit ?",
+                }.get(language, "What can I photograph tonight?"),
+                icon="auto_awesome",
+                value=not bool(
+                    request.query_params.get("ra")
+                    or request.query_params.get("targets")
+                ),
+            ).classes("ads-smart-expansion w-full"):
+                build_observation_planner(
+                    dwarf_uid=dwarf_uid,
+                    initial_site=request.query_params.get("site", ""),
+                )
 
             build_target_selector(
                 dwarf_uid=dwarf_uid,

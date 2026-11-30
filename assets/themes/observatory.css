@@ -1065,3 +1065,71 @@ body.body--dark .ads-target-selector .ads-target-selected-info {
 .ads-target-selector .ads-target-choice:hover {
     background: rgba(77, 163, 255, .08);
 }
+
+
+/* Observatory smart planner */
+
+.ads-page .ads-smart-planner,
+.ads-page .ads-smart-object {
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+}
+
+.ads-smart-title,
+.ads-smart-object-name,
+.ads-smart-window {
+    color: var(--astro-text);
+}
+
+.ads-smart-find.q-btn {
+    background: #236347;
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+.ads-smart-action.q-btn {
+    color: #216b9c;
+    border-radius: 8px;
+}
+
+body.body--dark .ads-smart-action.q-btn {
+    color: #9bc9eb;
+}
+
+body.body--dark .ads-smart-object {
+    background: #142437;
+}
+
+
+/* Observatory reference thumbnails */
+
+.ads-smart-thumbnail,
+.ads-smart-thumbnail-placeholder {
+    border: 1px solid var(--astro-border);
+}
+
+body.body--dark .ads-smart-thumbnail {
+    background: #060c14;
+}
+
+
+/* Compact Observatory observation cards V1.2 */
+
+.ads-page .ads-smart-object {
+    border: 1px solid var(--astro-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.ads-smart-thumbnail-frame {
+    border: 1px solid var(--astro-border);
+}
+
+.ads-smart-object-divider {
+    background: var(--astro-border);
+}
+
+body.body--dark .ads-page .ads-smart-object {
+    background: #142437;
+}
