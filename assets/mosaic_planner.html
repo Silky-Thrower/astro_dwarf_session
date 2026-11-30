@@ -291,7 +291,46 @@
     </div>
     <p class="hint">[[foreground_hint]]</p>
     <p class="hint">[[autofocus_hint]]</p>
-  </fieldset>
+  
+
+<div id="adsMosaicIntegration"
+     class="ads-mosaic-integration">
+
+  <div class="ads-mosaic-integration-grid">
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationTilesLabel"></span>
+      <strong id="adsIntegrationTiles">-</strong>
+    </div>
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationPerTileLabel"></span>
+      <strong id="adsIntegrationPerTile">-</strong>
+    </div>
+
+    <div class="ads-mosaic-integration-item">
+      <span id="adsIntegrationTotalLabel"></span>
+      <strong id="adsIntegrationTotal"
+              class="ads-integration-accent">-</strong>
+    </div>
+
+  </div>
+
+  <p id="adsIntegrationHint"
+     class="ads-mosaic-integration-hint"></p>
+
+  <p id="adsIntegrationWindow"
+     class="ads-mosaic-integration-hint"></p>
+
+  <p id="adsIntegrationWarning"
+     class="ads-mosaic-integration-warning"
+     role="status"
+     aria-live="polite"
+     hidden></p>
+
+</div>
+
+</fieldset>
 </div>
 </div>
 
@@ -1782,5 +1821,524 @@ document.getElementById('skyCanvas')
   .addEventListener('click', mpInvalidateSchedule);
 
 drawSkyChart();
+
+
+
+// ============================================================
+// ADS Integrated Mosaic Calculations V1.9.2
+// ============================================================
+
+(function initAdsMosaicIntegration() {
+
+  const element = id => document.getElementById(id);
+
+  const translations = {
+
+    en: {
+      tiles: 'Total tiles',
+      perTile: 'Integration per tile',
+      total: 'Total integration',
+      requestedPerTile: 'Requested capture per tile',
+      requestedTotal: 'Requested total capture time',
+      hint: 'Excludes foreground captures, autofocus, dithering and movement.',
+      durationHint: 'Requested capture duration, not guaranteed integration time.',
+      window: 'Available imported capture window',
+      exceeded: 'Requested capture time exceeds the available window, even before overhead.',
+      stale: 'Settings changed. Generate a new schedule before sending.',
+      expired: 'The generated schedule contains capture times in the past.',
+      invalid: 'Check the capture settings and mosaic dimensions.',
+      regenerate: 'Generate a new schedule first.'
+    },
+
+    nl: {
+      tiles: 'Totaal aantal tegels',
+      perTile: 'Integratie per tegel',
+      total: 'Totale integratie',
+      requestedPerTile: 'Ingestelde opnameduur per tegel',
+      requestedTotal: 'Totale ingestelde opnameduur',
+      hint: 'Exclusief voorgrondopnames, autofocus, dithering en verplaatsingen.',
+      durationHint: 'Ingestelde opnameduur, geen gegarandeerde integratietijd.',
+      window: 'Beschikbare overgenomen opnameperiode',
+      exceeded: 'De ingestelde opnameduur overschrijdt de beschikbare periode, zelfs zonder extra wachttijden.',
+      stale: 'Instellingen gewijzigd. Genereer een nieuwe planning voor het versturen.',
+      expired: 'De gegenereerde planning bevat opnametijden in het verleden.',
+      invalid: 'Controleer de camera-instellingen en mozaiekafmetingen.',
+      regenerate: 'Genereer eerst een nieuwe planning.'
+    },
+
+    fr: {
+      tiles: 'Nombre total de tuiles',
+      perTile: 'Integration par tuile',
+      total: 'Integration totale',
+      requestedPerTile: 'Duree demandee par tuile',
+      requestedTotal: 'Duree totale demandee',
+      hint: 'Hors premier plan, autofocus, dithering et deplacements.',
+      durationHint: 'Duree demandee, sans garantie du temps integration.',
+      window: 'Creneau de capture importe',
+      exceeded: 'La duree demandee depasse le creneau disponible, meme sans delais supplementaires.',
+      stale: 'Reglages modifies. Regenerez le plan avant envoi.',
+      expired: 'Le plan contient des heures de capture deja passees.',
+      invalid: 'Verifiez les reglages et les dimensions.',
+      regenerate: 'Generez un nouveau plan.'
+    }
+
+  };
+
+  const query = new URLSearchParams(location.search);
+
+  const language = String(
+    query.get('lang') || config.lang || 'en'
+  ).toLowerCase().split('-')[0];
+
+  const labels =
+    translations[language] || translations.en;
+
+  const generate = element('generateBtn');
+  const send = element('sendAllBtn');
+  const warning = element('adsIntegrationWarning');
+
+  element('adsIntegrationTilesLabel').textContent =
+    labels.tiles;
+
+  function numeric(id) {
+
+    const control = element(id);
+
+    if (!control) {
+      return NaN;
+    }
+
+    const value = control.value.trim();
+
+    return value === '' ? NaN : Number(value);
+
+  }
+
+  function durationText(seconds) {
+
+    if (
+      !Number.isFinite(seconds) ||
+      seconds < 0
+    ) {
+      return '-';
+    }
+
+    const total = Math.round(seconds);
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const remainder = total % 60;
+
+    return [
+      hours ? hours + 'h' : '',
+      minutes ? minutes + 'm' : '',
+      remainder ? remainder + 's' : ''
+    ].filter(Boolean).join(' ') || '0s';
+
+  }
+
+  function calculateIntegration(
+    cols,
+    rows,
+    exposure,
+    count,
+    durationMode,
+    tileMinutes
+  ) {
+
+    if (
+      !Number.isInteger(cols) ||
+      !Number.isInteger(rows) ||
+      cols < 1 || cols > 10 ||
+      rows < 1 || rows > 10
+    ) {
+      return null;
+    }
+
+    if (
+      !Number.isFinite(exposure) ||
+      exposure <= 0
+    ) {
+      return null;
+    }
+
+    const tiles = cols * rows;
+
+    let perTile;
+
+    if (durationMode === 'duration') {
+
+      if (
+        !Number.isFinite(tileMinutes) ||
+        tileMinutes <= 0
+      ) {
+        return null;
+      }
+
+      perTile = tileMinutes * 60;
+
+    } else if (durationMode === 'count') {
+
+      if (
+        !Number.isInteger(count) ||
+        count <= 0
+      ) {
+        return null;
+      }
+
+      perTile = exposure * count;
+
+    } else {
+
+      return null;
+
+    }
+
+    const total = perTile * tiles;
+
+    if (
+      !Number.isFinite(perTile) ||
+      !Number.isFinite(total)
+    ) {
+      return null;
+    }
+
+    return {
+      tiles,
+      perTile,
+      total,
+      durationMode
+    };
+
+  }
+
+  // Imported observation window is informational.
+  // Never substitute it for the actual scheduler controls.
+
+  function importedWindow() {
+
+    const rawStart = query.get('start');
+    const rawEnd = query.get('end');
+
+    if (!rawStart || !rawEnd) {
+      return null;
+    }
+
+    const start = Date.parse(rawStart);
+    const end = Date.parse(rawEnd);
+
+    if (
+      !Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      end <= start
+    ) {
+      return null;
+    }
+
+    return (end - start) / 1000;
+
+  }
+
+  // ----------------------------------------------------------
+  // Generated schedule protection
+  // ----------------------------------------------------------
+
+  const watchedIds = [
+    'dwarfSelect',
+    'gridCols',
+    'gridRows',
+    'overlap',
+    'exposure',
+    'gain',
+    'count',
+    'durationMode',
+    'tileDurationMinutes',
+    'autofocusFirstOnly',
+    'decorPass',
+    'decorCount',
+    'centerRa',
+    'centerDec',
+    'lat',
+    'lon',
+    'siteSelect',
+    'startTime',
+    'minAltitude',
+    'sunLimit',
+    'eqMode',
+    'mpObservationDate',
+    'mpFinish'
+  ];
+
+  function settingsSignature() {
+
+    return JSON.stringify(
+
+      watchedIds.map(id => {
+
+        const control = element(id);
+
+        if (!control) {
+          return [id, null];
+        }
+
+        return [
+          id,
+          control.type === 'checkbox'
+            ? control.checked
+            : control.value
+        ];
+
+      })
+
+    );
+
+  }
+
+  let generatedSignature = null;
+  let generatedReference = null;
+  let beforeGeneration = null;
+
+  function staleSchedule() {
+
+    return (
+      generatedSignature !== null &&
+      (
+        generatedSignature !== settingsSignature() ||
+        generatedReference !== scheduledTiles
+      )
+    );
+
+  }
+
+  function expiredSchedule() {
+
+    if (!generatedReference) {
+      return false;
+    }
+
+    return scheduledTiles.some(tile => {
+
+      if (!tile.scheduled) {
+        return false;
+      }
+
+      const start = tile.start;
+
+      return (
+        !(start instanceof Date) ||
+        !Number.isFinite(start.getTime()) ||
+        start.getTime() <= Date.now()
+      );
+
+    });
+
+  }
+
+  function setWarning(message) {
+
+    warning.textContent = message || '';
+
+    warning.hidden = !message;
+
+  }
+
+  function invalidateSend(message) {
+
+    send.disabled = true;
+
+    const status = element('sendStatus');
+
+    status.className = 'status-line show status-warn';
+
+    status.textContent = message;
+
+  }
+
+  // ----------------------------------------------------------
+  // Live integration summary
+  // ----------------------------------------------------------
+
+  function refreshIntegration() {
+
+    const data = calculateIntegration(
+      numeric('gridCols'),
+      numeric('gridRows'),
+      numeric('exposure'),
+      numeric('count'),
+      element('durationMode').value,
+      numeric('tileDurationMinutes')
+    );
+
+    const fixedDuration =
+      element('durationMode').value === 'duration';
+
+    element('adsIntegrationPerTileLabel').textContent =
+      fixedDuration
+        ? labels.requestedPerTile
+        : labels.perTile;
+
+    element('adsIntegrationTotalLabel').textContent =
+      fixedDuration
+        ? labels.requestedTotal
+        : labels.total;
+
+    element('adsIntegrationHint').textContent =
+      fixedDuration
+        ? labels.durationHint + ' ' + labels.hint
+        : labels.hint;
+
+    element('adsIntegrationTiles').textContent =
+      data ? String(data.tiles) : '-';
+
+    element('adsIntegrationPerTile').textContent =
+      data ? durationText(data.perTile) : '-';
+
+    element('adsIntegrationTotal').textContent =
+      data ? durationText(data.total) : '-';
+
+    const available = importedWindow();
+
+    element('adsIntegrationWindow').textContent =
+      available === null
+        ? ''
+        : labels.window + ': ' + durationText(available);
+
+    if (staleSchedule()) {
+
+      setWarning(labels.stale);
+
+      invalidateSend(labels.stale);
+
+      return;
+
+    }
+
+    if (expiredSchedule()) {
+
+      setWarning(labels.expired);
+
+      invalidateSend(labels.expired);
+
+      return;
+
+    }
+
+    if (!data) {
+
+      setWarning(labels.invalid);
+
+      return;
+
+    }
+
+    if (
+      available !== null &&
+      data.total > available
+    ) {
+
+      setWarning(labels.exceeded);
+
+      return;
+
+    }
+
+    setWarning('');
+
+  }
+
+  // Record the previous scheduler result before the
+  // existing Generate handler runs.
+
+  generate.addEventListener('click', () => {
+
+    beforeGeneration = scheduledTiles;
+
+  }, true);
+
+  // The original Generate handler runs first.
+  // Only accept a new schedule if it actually produced
+  // a replacement result.
+
+  generate.addEventListener('click', () => {
+
+    if (
+      scheduledTiles !== beforeGeneration &&
+      Array.isArray(scheduledTiles) &&
+      lastGenerationParams
+    ) {
+
+      generatedReference = scheduledTiles;
+      generatedSignature = settingsSignature();
+
+    }
+
+    refreshIntegration();
+
+  });
+
+  // Final validation before the existing Send handler.
+  // Never send or generate a program ourselves.
+
+  send.addEventListener('click', event => {
+
+    let message = '';
+
+    if (generatedSignature === null) {
+
+      message = labels.regenerate;
+
+    } else if (staleSchedule()) {
+
+      message = labels.stale;
+
+    } else if (expiredSchedule()) {
+
+      message = labels.expired;
+
+    }
+
+    if (message) {
+
+      event.preventDefault();
+
+      event.stopImmediatePropagation();
+
+      setWarning(message);
+
+      invalidateSend(message);
+
+    }
+
+  }, true);
+
+  // Update live when existing controls change.
+
+  for (const id of watchedIds) {
+
+    const control = element(id);
+
+    if (!control) {
+      continue;
+    }
+
+    control.addEventListener(
+      'change',
+      refreshIntegration
+    );
+
+    if (control.tagName === 'INPUT') {
+
+      control.addEventListener(
+        'input',
+        refreshIntegration
+      );
+
+    }
+
+  }
+
+  refreshIntegration();
+
+})();
+
 
 </script>
