@@ -17,6 +17,7 @@ from components.target_thumbnails import (
 )
 from components.astronomy_visibility import evaluate_catalogue
 from components.astronomy_moon import assess_window
+from components.astronomy_chart import render_altitude_chart
 
 
 from site_registry import list_site_entries
@@ -982,6 +983,9 @@ def render_compact_object(
     language,
     zone,
     navigate,
+    *,
+    latitude,
+    longitude,
 ):
 
     labels = COMPACT_LABELS.get(
@@ -1212,6 +1216,17 @@ def render_compact_object(
                             best["end"], zone
                         )
                     ).classes("ads-smart-help")
+
+                    render_altitude_chart(
+                        ra=entry["ra"],
+                        dec=entry["dec"],
+                        latitude=latitude,
+                        longitude=longitude,
+                        window=best,
+                        optimal=optimal,
+                        timezone_name=zone.key,
+                        language=language,
+                    )
 
                     render_moon_assessment(
                         result,
@@ -1588,6 +1603,8 @@ def build_observation_planner(
                                     site,
                                     day,
                                 ),
+                            latitude=float(site.latitude),
+                            longitude=float(site.longitude),
                         )
 
         def clear_results():

@@ -2245,3 +2245,211 @@ body.body--dark .ads-recalc-impact.is-high {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Astronomical altitude chart V1.8 */
+
+.ads-astronomy-chart {
+    --ads-chart-bg: #f0f5fa;
+    --ads-chart-grid-color: #ccd8e4;
+    --ads-chart-axis-color: #52687d;
+    --ads-chart-object-color: #1676aa;
+    --ads-chart-moon-color: #9b701b;
+    --ads-chart-threshold-color: #b07816;
+    --ads-chart-optimal-color: #29965e;
+
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    max-width: 800px;
+    padding: 12px;
+    box-sizing: border-box;
+    background: var(--astro-panel);
+    border: 1px solid var(--astro-border);
+    border-radius: 8px;
+}
+
+body.body--dark .ads-astronomy-chart {
+    --ads-chart-bg: #101d2b;
+    --ads-chart-grid-color: #34495f;
+    --ads-chart-axis-color: #a5bbd0;
+    --ads-chart-object-color: #64d9f8;
+    --ads-chart-moon-color: #e5b45e;
+    --ads-chart-threshold-color: #e5b45e;
+    --ads-chart-optimal-color: #73db9a;
+}
+
+.ads-chart-title {
+    color: var(--astro-text);
+    font-weight: 600;
+    font-size: .95rem;
+}
+
+.ads-chart-caption {
+    color: var(--astro-muted);
+    font-size: .74rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ads-chart-svg {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ads-chart-svg svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.ads-chart-plot {
+    fill: var(--ads-chart-bg);
+}
+
+.ads-chart-grid {
+    stroke: var(--ads-chart-grid-color);
+    stroke-width: 1;
+    stroke-dasharray: 2 4;
+}
+
+.ads-chart-horizon {
+    stroke: var(--ads-chart-axis-color);
+    stroke-width: 1.2;
+}
+
+.ads-chart-threshold {
+    stroke: var(--ads-chart-threshold-color);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 4;
+}
+
+.ads-chart-axis {
+    fill: var(--ads-chart-axis-color);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-chart-date-axis {
+    fill: var(--ads-chart-axis-color);
+    font-size: 10px;
+}
+
+.ads-chart-object-line {
+    stroke: var(--ads-chart-object-color);
+    stroke-width: 2.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.ads-chart-moon-line {
+    stroke: var(--ads-chart-moon-color);
+    stroke-width: 2;
+    stroke-dasharray: 6 4;
+    stroke-linejoin: round;
+}
+
+.ads-chart-optimal-zone {
+    fill: var(--ads-chart-optimal-color);
+    opacity: .12;
+}
+
+.ads-chart-peak {
+    fill: var(--ads-chart-object-color);
+    stroke: var(--ads-chart-bg);
+    stroke-width: 1.5;
+}
+
+.ads-chart-peak-label {
+    fill: var(--ads-chart-object-color);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.ads-chart-legend,
+.ads-chart-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    min-width: 0;
+    font-size: .75rem;
+    color: var(--astro-muted);
+}
+
+.ads-chart-legend-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 6px;
+}
+
+.ads-chart-swatch {
+    width: 18px;
+    flex: 0 0 18px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.ads-chart-swatch.is-object {
+    background: var(--ads-chart-object-color);
+}
+
+.ads-chart-swatch.is-minimum {
+    background: var(--ads-chart-threshold-color);
+}
+
+.ads-chart-moon-control {
+    color: var(--ads-chart-moon-color);
+}
+
+.ads-chart-optimal-control {
+    color: var(--ads-chart-optimal-color);
+}
+
+.ads-chart-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+    gap: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--astro-border);
+}
+
+.ads-chart-metric-cell {
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ads-chart-metric-value {
+    color: var(--astro-text);
+    font-size: 1rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.ads-chart-error {
+    color: #ae3134;
+    font-size: .8rem;
+}
+
+body.body--dark .ads-chart-error {
+    color: #ff9a9e;
+}
+
+@container compact-object (max-width: 300px) {
+    .ads-chart-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .ads-astronomy-chart {
+        padding: 8px;
+    }
+}

@@ -1326,3 +1326,21 @@ body.body--dark .ads-recalc-panel {
 body.body--dark .ads-recalc-details .q-item {
     color: #a8d1ef;
 }
+
+
+/* Observatory altitude chart V1.8 */
+
+.ads-astronomy-chart {
+    border-radius: 9px;
+    background: #ffffff;
+}
+
+body.body--dark .ads-astronomy-chart {
+    background: #101d2b;
+    border-color: #345069;
+}
+
+body.body--dark .ads-chart-metric-value,
+body.body--dark .ads-chart-title {
+    color: #e8f5ff;
+}

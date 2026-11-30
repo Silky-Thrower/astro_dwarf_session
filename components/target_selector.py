@@ -11,6 +11,10 @@ from collections.abc import Mapping
 from nicegui import ui
 
 from components.i18n import get_language
+from components.astronomy_chart import (
+    render_altitude_chart,
+    chart_text,
+)
 from components.target_visibility import (
     resolve_observation_context,
     context_signature,
@@ -582,6 +586,8 @@ def render_recalculated_visibility(
     context,
     language,
     on_choice,
+    *,
+    coordinates,
 ):
 
     labels = RECALC_LABELS.get(
@@ -747,22 +753,21 @@ def render_recalculated_visibility(
             on_choice("full")
 
         with ui.expansion(
-            labels["estimate"],
-            icon="info_outline",
+            chart_text(language, "details"),
+            icon="show_chart",
             value=False,
         ).classes("ads-recalc-details w-full"):
 
-            ui.label(
-                f'RA/Dec visibility threshold: 25 deg'
-            ).classes("ads-recalc-caption")
-
-            ui.label(
-                'Astronomical darkness: Sun <= -18 deg'
-            ).classes("ads-recalc-caption")
-
-            ui.label(
-                'Sampling interval: 5 minutes'
-            ).classes("ads-recalc-caption")
+            render_altitude_chart(
+                ra=coordinates[0],
+                dec=coordinates[1],
+                latitude=context["latitude"],
+                longitude=context["longitude"],
+                window=full,
+                optimal=optimal,
+                timezone_name=context["timezone"],
+                language=language,
+            )
 
 
 def build_target_selector(
@@ -986,6 +991,7 @@ def build_target_selector(
                     context,
                     language,
                     set_recalc_preference,
+                    coordinates=coordinates,
                 )
 
         def selected_catalogue_id():
