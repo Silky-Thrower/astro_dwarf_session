@@ -1344,3 +1344,37 @@ body.body--dark .ads-chart-metric-value,
 body.body--dark .ads-chart-title {
     color: #e8f5ff;
 }
+
+
+/* Observatory Intelligent Capture Assistant V1.9 */
+
+.ads-capture-assistant {
+    background: #ffffff;
+    border-color: #bdcddd;
+}
+
+.ads-capture-assistant summary {
+    color: #216b9c;
+}
+
+body.body--dark .ads-capture-assistant {
+    background: #142437;
+    border-color: #46637d;
+}
+
+body.body--dark .ads-capture-assistant summary {
+    color: #a8d1ef;
+}
+
+body.body--dark .ads-capture-content {
+    background: #101d2b;
+}
+
+body.body--dark .ads-capture-metric {
+    background: #192c40;
+    border-color: #345069;
+}
+
+body.body--dark .ads-capture-apply:hover:not(:disabled) {
+    background: rgba(115, 219, 154, .08);
+}

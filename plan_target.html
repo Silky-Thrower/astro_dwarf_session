@@ -100,6 +100,56 @@
     <label class="check" id="af-box"><input type="checkbox" id="autofocus" checked> <span data-i="autofocus"></span></label>
   </div>
 
+
+
+<details id="adsCaptureAssistant"
+         class="ads-capture-assistant">
+
+  <summary id="adsCaptureAssistantTitle"></summary>
+
+  <div class="ads-capture-content">
+
+    <div id="adsCaptureContext"
+         class="ads-capture-context"></div>
+
+    <div id="adsCaptureMetrics"
+         class="ads-capture-metrics"
+         hidden>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureExposureLabel"></span>
+        <strong id="adsCaptureExposure"></strong>
+      </div>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureGainLabel"></span>
+        <strong id="adsCaptureGain"></strong>
+      </div>
+
+      <div class="ads-capture-metric">
+        <span id="adsCaptureFilterLabel"></span>
+        <strong id="adsCaptureFilter"></strong>
+      </div>
+
+    </div>
+
+    <p id="adsCaptureHint"
+       class="ads-capture-hint"></p>
+
+    <button type="button"
+            id="adsCaptureApply"
+            class="ads-capture-apply"
+            disabled></button>
+
+    <p id="adsCaptureStatus"
+       class="ads-capture-status"
+       role="status"
+       aria-live="polite"></p>
+
+  </div>
+
+</details>
+
   <button class="send" id="send"></button>
   <div id="status"></div>
 </div>
@@ -409,6 +459,550 @@ $('send').addEventListener('click', async () => {
     status(fill(TXT.failed, { r: e.message || String(e) }), 'err');
   } finally { $('send').disabled = false; }
 });
+
+
+// ============================================================
+// ADS Intelligent Capture Assistant V1.9
+// ============================================================
+
+(function initAdsCaptureAssistant() {
+
+  const element = id => document.getElementById(id);
+
+  const translations = {
+
+    en: {
+      title: 'Intelligent Capture Assistant',
+      exposure: 'Exposure',
+      gain: 'Gain',
+      filter: 'Filter',
+      apply: 'Apply recommended settings',
+      applied: 'Settings applied. Review before sending.',
+      device: 'Select a supported DWARF model first.',
+      unsupported: 'No verified profile for this model.',
+      single: 'The assistant currently supports single-target plans.',
+      wide: 'Switch to Tele to use this assistant.',
+      galaxy: 'Galaxy',
+      emission: 'Emission nebula',
+      reflection: 'Reflection nebula',
+      open_cluster: 'Open star cluster',
+      globular: 'Globular cluster',
+      planetary: 'Planetary nebula',
+      unknown: 'Unclassified target',
+      unchanged: 'Unchanged',
+      hint: 'Suggested starting settings. Adjust for tracking, sky brightness and saturation.',
+      duration: 'Available capture window',
+      no_window: 'No valid capture window.',
+      historical: 'The selected capture window has ended.',
+      invalid: 'Recommended values are not available for the current device.',
+      manual: 'Capture duration and frame count remain unchanged.'
+    },
+
+    nl: {
+      title: 'Slimme opnameassistent',
+      exposure: 'Belichting',
+      gain: 'Gain',
+      filter: 'Filter',
+      apply: 'Aanbevolen instellingen toepassen',
+      applied: 'Instellingen toegepast. Controleer voor het versturen.',
+      device: 'Selecteer eerst een ondersteund DWARF-model.',
+      unsupported: 'Geen gecontroleerd profiel voor dit model.',
+      single: 'De assistent ondersteunt voorlopig een object per planning.',
+      wide: 'Schakel naar Tele om de assistent te gebruiken.',
+      galaxy: 'Sterrenstelsel',
+      emission: 'Emissienevel',
+      reflection: 'Reflectienevel',
+      open_cluster: 'Open sterrenhoop',
+      globular: 'Bolvormige sterrenhoop',
+      planetary: 'Planetaire nevel',
+      unknown: 'Onbekend objecttype',
+      unchanged: 'Ongewijzigd',
+      hint: 'Voorgestelde startinstellingen. Pas aan volgens tracking, hemelhelderheid en verzadiging.',
+      duration: 'Beschikbare opnameperiode',
+      no_window: 'Geen geldig opnametijdslot.',
+      historical: 'De geselecteerde opnameperiode is verstreken.',
+      invalid: 'De voorgestelde waarden zijn niet beschikbaar voor dit toestel.',
+      manual: 'Opnameduur en aantal frames blijven ongewijzigd.'
+    },
+
+    fr: {
+      title: 'Assistant de capture intelligent',
+      exposure: 'Exposition',
+      gain: 'Gain',
+      filter: 'Filtre',
+      apply: 'Appliquer les reglages recommandes',
+      applied: 'Reglages appliques. Verifiez avant envoi.',
+      device: 'Selectionnez un modele DWARF compatible.',
+      unsupported: 'Aucun profil verifie pour ce modele.',
+      single: 'Assistant disponible pour une seule cible.',
+      wide: 'Selectionnez Tele pour utiliser cet assistant.',
+      galaxy: 'Galaxie',
+      emission: "Nebuleuse d'emission",
+      reflection: 'Nebuleuse par reflexion',
+      open_cluster: 'Amas ouvert',
+      globular: 'Amas globulaire',
+      planetary: 'Nebuleuse planetaire',
+      unknown: 'Objet non classe',
+      unchanged: 'Inchange',
+      hint: 'Reglages de depart. Adaptez selon le suivi et la luminosite du ciel.',
+      duration: 'Creneau disponible',
+      no_window: 'Aucun creneau valide.',
+      historical: 'Le creneau selectionne est termine.',
+      invalid: 'Reglages indisponibles pour cet appareil.',
+      manual: 'Duree et nombre de poses inchanges.'
+    }
+
+  };
+
+  const requestedLanguage =
+    q.get('lang') ||
+    window.PT_LANG ||
+    LANG ||
+    'en';
+
+  const lang = String(requestedLanguage)
+    .toLowerCase()
+    .split('-')[0];
+
+  const labels =
+    translations[lang] || translations.en;
+
+  const ids = {
+    M31: 'galaxy',
+    M33: 'galaxy',
+    M51: 'galaxy',
+    M81: 'galaxy',
+    M82: 'galaxy',
+    M42: 'emission',
+    M45: 'reflection',
+    M13: 'globular',
+    M27: 'planetary',
+    M57: 'planetary',
+    NGC7000: 'emission',
+    NGC2237: 'emission'
+  };
+
+  const profiles = {
+    galaxy: {
+      exposure: 30,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    emission: {
+      exposure: 30,
+      gain: 80,
+      filter: 'Duo-Band Filter'
+    },
+    reflection: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    open_cluster: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    globular: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    },
+    planetary: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Duo-Band Filter'
+    },
+    unknown: {
+      exposure: 15,
+      gain: 80,
+      filter: 'Astro Filter'
+    }
+  };
+
+  const panel = element('adsCaptureAssistant');
+  const applyButton = element('adsCaptureApply');
+  const metrics = element('adsCaptureMetrics');
+  const context = element('adsCaptureContext');
+  const hint = element('adsCaptureHint');
+  const statusLabel = element('adsCaptureStatus');
+
+  element('adsCaptureAssistantTitle').textContent =
+    labels.title;
+
+  element('adsCaptureExposureLabel').textContent =
+    labels.exposure;
+
+  element('adsCaptureGainLabel').textContent =
+    labels.gain;
+
+  element('adsCaptureFilterLabel').textContent =
+    labels.filter;
+
+  applyButton.textContent = labels.apply;
+
+  function normalizeId(value) {
+    return String(value || '')
+      .toUpperCase()
+      .replace(/\s+/g, '');
+  }
+
+  function supportedValue(requested, values) {
+
+    const valid = values
+      .map(Number)
+      .filter(Number.isFinite)
+      .sort((a, b) => a - b);
+
+    if (!valid.length) {
+      return null;
+    }
+
+    const below = valid.filter(
+      value => value <= requested
+    );
+
+    return below.length
+      ? below[below.length - 1]
+      : valid[0];
+
+  }
+
+  function durationText(minutes) {
+
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+
+    return hours
+      ? `${hours}h ${String(rest).padStart(2, '0')}m`
+      : `${rest}m`;
+
+  }
+
+  function captureWindow() {
+
+    if (TARGETS.length !== 1) {
+      return null;
+    }
+
+    const target = TARGETS[0];
+
+    const start = target.slotStart;
+    const end = target.slotEnd;
+
+    if (
+      !(start instanceof Date) ||
+      !(end instanceof Date) ||
+      !Number.isFinite(start.getTime()) ||
+      !Number.isFinite(end.getTime()) ||
+      end <= start
+    ) {
+      return null;
+    }
+
+    return {
+      start,
+      end,
+      minutes: Math.floor(
+        (end.getTime() - start.getTime()) / 60000
+      )
+    };
+
+  }
+
+  function unavailable(reason) {
+
+    return {
+      available: false,
+      reason
+    };
+
+  }
+
+  function recommendation() {
+
+    if (MULTI || TARGETS.length !== 1) {
+      return unavailable(labels.single);
+    }
+
+    const uid = element('dwarf').value;
+
+    const device = devices.find(
+      item => String(item.dwarfUid) === String(uid)
+    );
+
+    if (!device) {
+      return unavailable(labels.device);
+    }
+
+    const model = device.model;
+
+    // Never use the existing unknown-model fallback
+    // for automatic recommendations.
+
+    if (
+      !Object.prototype.hasOwnProperty.call(
+        LIMITS,
+        model
+      )
+    ) {
+      return unavailable(labels.unsupported);
+    }
+
+    // Native schedules already use Tele.
+    // Ordinary Wide-camera programs are excluded.
+
+    if (
+      mode() !== 'schedule' &&
+      element('camera').value !== 'tele'
+    ) {
+      return unavailable(labels.wide);
+    }
+
+    const target = TARGETS[0];
+
+    const type =
+      ids[normalizeId(target.id)] || 'unknown';
+
+    const profile = profiles[type];
+    const allowed = LIMITS[model];
+
+    const exposure = supportedValue(
+      profile.exposure,
+      allowed.exp
+    );
+
+    const gain = supportedValue(
+      profile.gain,
+      allowed.gain
+    );
+
+    let filter = null;
+
+    if (
+      usesFilter() &&
+      allowed.filters.some(
+        item => item[0] === profile.filter
+      )
+    ) {
+      filter = profile.filter;
+    }
+
+    if (exposure === null || gain === null) {
+      return unavailable(labels.invalid);
+    }
+
+    const window = captureWindow();
+
+    return {
+      available: true,
+      model,
+      type,
+      exposure,
+      gain,
+      filter,
+      window
+    };
+
+  }
+
+  function refreshAssistant() {
+
+    const data = recommendation();
+
+    metrics.hidden = !data.available;
+    applyButton.disabled = !data.available;
+
+    statusLabel.textContent = '';
+
+    if (!data.available) {
+
+      context.textContent = data.reason;
+      hint.textContent = '';
+
+      return;
+
+    }
+
+    context.textContent =
+      data.model + ' | ' + labels[data.type];
+
+    element('adsCaptureExposure').textContent =
+      data.exposure + ' s';
+
+    element('adsCaptureGain').textContent =
+      String(data.gain);
+
+    element('adsCaptureFilter').textContent =
+      data.filter
+        ? data.filter.replace(' Filter', '')
+        : labels.unchanged;
+
+    let description = labels.hint;
+
+    if (data.window) {
+
+      description += ' ' + labels.duration + ': '
+        + durationText(data.window.minutes) + '.';
+
+      if (data.window.end.getTime() <= Date.now()) {
+        description += ' ' + labels.historical;
+        applyButton.disabled = true;
+      }
+
+    } else {
+
+      description += ' ' + labels.no_window;
+
+    }
+
+    hint.textContent = description;
+
+  }
+
+  function optionExists(id, value) {
+
+    return Array.from(
+      element(id).options
+    ).some(
+      option => option.value === String(value)
+    );
+
+  }
+
+  function applyRecommendation() {
+
+    // Recompute from the current device and camera.
+    // Never use stale recommendation state.
+
+    const data = recommendation();
+
+    if (!data.available) {
+
+      refreshAssistant();
+      return;
+
+    }
+
+    if (
+      data.window &&
+      data.window.end.getTime() <= Date.now()
+    ) {
+
+      refreshAssistant();
+      return;
+
+    }
+
+    // Validate ALL proposed values before changing
+    // any existing capture settings.
+
+    if (
+      !optionExists('exposure', data.exposure) ||
+      !optionExists('gain', data.gain) ||
+      (
+        data.filter !== null &&
+        !optionExists('filter', data.filter)
+      )
+    ) {
+
+      statusLabel.textContent = labels.invalid;
+      return;
+
+    }
+
+    element('exposure').value =
+      String(data.exposure);
+
+    element('gain').value =
+      String(data.gain);
+
+    if (data.filter !== null) {
+
+      element('filter').value =
+        data.filter;
+
+    }
+
+    for (const id of [
+      'exposure',
+      'gain',
+      'filter'
+    ]) {
+
+      if (id === 'filter' && data.filter === null) {
+        continue;
+      }
+
+      element(id).dispatchEvent(
+        new Event('change', { bubbles: true })
+      );
+
+    }
+
+    // Do not change camera mode, autofocus, target,
+    // start time, end time or frame count.
+    // Do not call the Send button or any API.
+
+    refreshAssistant();
+
+    statusLabel.textContent =
+      labels.applied + ' ' + labels.manual;
+
+  }
+
+  applyButton.addEventListener(
+    'click',
+    applyRecommendation
+  );
+
+  panel.addEventListener(
+    'toggle',
+    refreshAssistant
+  );
+
+  element('dwarf').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  element('camera').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  element('targets').addEventListener(
+    'change',
+    refreshAssistant
+  );
+
+  document.querySelectorAll(
+    'input[name=mode]'
+  ).forEach(input => {
+
+    input.addEventListener(
+      'change',
+      refreshAssistant
+    );
+
+  });
+
+  // Device options arrive asynchronously from /api/dwarfs.
+
+  const observer = new MutationObserver(
+    refreshAssistant
+  );
+
+  observer.observe(
+    element('dwarf'),
+    { childList: true }
+  );
+
+  refreshAssistant();
+
+})();
+
+
 </script>
 </body>
 </html>

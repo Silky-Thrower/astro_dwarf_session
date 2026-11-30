@@ -2453,3 +2453,130 @@ body.body--dark .ads-chart-error {
         padding: 8px;
     }
 }
+
+
+/* Intelligent Capture Assistant V1.9 */
+
+.ads-capture-assistant {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    margin: 12px 0;
+    border: 1px solid var(--astro-border);
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--astro-panel);
+}
+
+.ads-capture-assistant summary {
+    padding: 12px 14px;
+    cursor: pointer;
+    color: var(--astro-text);
+    font-weight: 600;
+    font-size: .95rem;
+}
+
+.ads-capture-content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 10px;
+    padding: 12px 14px;
+    border-top: 1px solid var(--astro-border);
+}
+
+.ads-capture-context,
+.ads-capture-hint {
+    color: var(--astro-muted);
+    font-size: .82rem;
+    line-height: 1.5;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.ads-capture-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+}
+
+.ads-capture-metrics[hidden] {
+    display: none !important;
+}
+
+.ads-capture-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--astro-border);
+    border-radius: 7px;
+}
+
+.ads-capture-metric span {
+    color: var(--astro-muted);
+    font-size: .75rem;
+}
+
+.ads-capture-metric strong {
+    color: var(--astro-text);
+    font-size: 1.05rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ads-capture-assistant .ads-capture-apply {
+    display: block;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px;
+    border: 1px solid #188148;
+    border-radius: 7px;
+    background: transparent;
+    color: #188148;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.ads-capture-assistant .ads-capture-apply:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.ads-capture-status {
+    margin: 0;
+    font-size: .8rem;
+    line-height: 1.5;
+    color: var(--astro-text);
+}
+
+.ads-capture-status:empty {
+    display: none;
+}
+
+body.body--dark .ads-capture-assistant .ads-capture-apply {
+    border-color: #73db9a;
+    color: #73db9a;
+}
+
+@media (max-width: 480px) {
+
+    .ads-capture-content {
+        padding: 10px;
+    }
+
+    .ads-capture-metrics {
+        gap: 5px;
+    }
+
+    .ads-capture-metric {
+        padding: 7px;
+    }
+
+    .ads-capture-metric strong {
+        font-size: .9rem;
+    }
+}
