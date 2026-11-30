@@ -1301,3 +1301,75 @@ body.body--dark .ads-smart-object.is-unavailable .ads-smart-object-status {
         font-size: .95rem;
     }
 }
+
+
+/* Mosaic observation transfer V1.3 */
+
+.ads-mosaic-import-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 16px;
+    margin: 12px 0 18px;
+    border-radius: 10px;
+    border: 1px solid var(--astro-border);
+    background: var(--astro-panel);
+}
+
+.ads-mosaic-import-summary[hidden],
+.ads-mosaic-planning-error[hidden] {
+    display: none !important;
+}
+
+.ads-mosaic-import-title {
+    color: var(--astro-text);
+    font-weight: 600;
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+}
+
+.ads-mosaic-import-details {
+    color: var(--astro-text);
+    font-size: .9rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.ads-mosaic-import-hint {
+    color: var(--astro-muted);
+    font-size: .82rem;
+    line-height: 1.5;
+}
+
+.ads-mosaic-planning-error {
+    color: #ae3134;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+}
+
+body.body--dark .ads-mosaic-planning-error {
+    color: #ff9a9e;
+}
+
+.mosaic-planner input[type=datetime-local] {
+    width: 100%;
+    min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: .55rem .65rem;
+    border-radius: 6px;
+    font: inherit;
+    box-sizing: border-box;
+}
+
+body.body--dark .mosaic-planner input[type=date],
+body.body--dark .mosaic-planner input[type=time],
+body.body--dark .mosaic-planner input[type=datetime-local] {
+    color-scheme: dark;
+}

@@ -1133,3 +1133,19 @@ body.body--dark .ads-smart-thumbnail {
 body.body--dark .ads-page .ads-smart-object {
     background: #142437;
 }
+
+
+/* Observatory mosaic observation transfer V1.3 */
+
+.ads-mosaic-import-summary {
+    border-left: 3px solid #37799d;
+}
+
+body.body--dark .ads-mosaic-import-summary {
+    background: #142437;
+    border-left-color: #64d9f8;
+}
+
+.ads-mosaic-import-title {
+    letter-spacing: .01em;
+}
