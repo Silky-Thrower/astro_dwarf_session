@@ -130,7 +130,25 @@
         <span id="adsCaptureFilterLabel"></span>
         <strong id="adsCaptureFilter"></strong>
       </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureGoalLabel"></span>
+        <strong id="adsCaptureGoal"></strong>
+      </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureDurationLabel"></span>
+        <strong id="adsCaptureDuration"></strong>
+      </div>
+      <div class="ads-capture-metric">
+        <span id="adsCaptureCameraLabel"></span>
+        <strong id="adsCaptureCamera"></strong>
+      </div>
+    </div>
 
+    <div id="adsCaptureFraming" class="ads-capture-framing" hidden>
+      <strong id="adsCaptureFramingTitle"></strong>
+      <div id="adsCaptureFramingSize"></div>
+      <div id="adsCaptureFramingField"></div>
+      <div id="adsCaptureFramingAdvice"></div>
     </div>
 
     <p id="adsCaptureHint"
@@ -533,6 +551,11 @@ $('send').addEventListener('click', async () => {
       open_cluster: 'Open star cluster',
       globular: 'Globular cluster',
       planetary: 'Planetary nebula',
+      supernova_remnant: 'Supernova remnant',
+      mixed_nebula: 'Cluster with nebulosity',
+      dark_nebula: 'Dark nebula',
+      nebula: 'Unspecified nebula',
+      star: 'Star',
       unknown: 'Unclassified target',
       unchanged: 'Unchanged',
       hint: 'Suggested starting settings. Adjust for tracking, sky brightness and saturation.',
@@ -560,6 +583,11 @@ $('send').addEventListener('click', async () => {
       open_cluster: 'Open sterrenhoop',
       globular: 'Bolvormige sterrenhoop',
       planetary: 'Planetaire nevel',
+      supernova_remnant: 'Supernovarest',
+      mixed_nebula: 'Sterrenhoop met nevel',
+      dark_nebula: 'Donkere nevel',
+      nebula: 'Nevel (type niet gespecificeerd)',
+      star: 'Ster',
       unknown: 'Onbekend objecttype',
       unchanged: 'Ongewijzigd',
       hint: 'Voorgestelde startinstellingen. Pas aan volgens tracking, hemelhelderheid en verzadiging.',
@@ -587,6 +615,11 @@ $('send').addEventListener('click', async () => {
       open_cluster: 'Amas ouvert',
       globular: 'Amas globulaire',
       planetary: 'Nebuleuse planetaire',
+      supernova_remnant: 'Rémanent de supernova',
+      mixed_nebula: 'Amas avec nébulosité',
+      dark_nebula: 'Nébuleuse obscure',
+      nebula: 'Nébuleuse non précisée',
+      star: 'Étoile',
       unknown: 'Objet non classe',
       unchanged: 'Inchange',
       hint: 'Reglages de depart. Adaptez selon le suivi et la luminosite du ciel.',
@@ -611,6 +644,13 @@ $('send').addEventListener('click', async () => {
 
   const labels =
     translations[lang] || translations.en;
+
+  const framingLabels = ({
+    en: {goal:'Indicative integration goal', available:'Available window', camera:'Camera', title:'Field of view and framing', size:'Catalogue major axis', field:'Estimated Tele field', unknownSize:'Catalogue size unavailable.', unknownField:'No verified Tele field for this model.', unknownAdvice:'Reliable framing advice unavailable. Check framing manually.', small:'Single frame likely fits with margin.', large:'Consider mosaic framing; the estimated extent exceeds the Tele diagonal. Wide has a different field.', middle:'Check orientation and margins; a mosaic may help.', multiNight:'The integration goal may span multiple nights; it is not the actual integration time.', notSet:'Not assessed'},
+    nl: {goal:'Indicatief integratiedoel', available:'Beschikbare periode', camera:'Camera', title:'Beeldveld en kadrering', size:'Grootste objectas (catalogus)', field:'Geschat Tele-beeldveld', unknownSize:'Objectgrootte niet beschikbaar.', unknownField:'Geen gecontroleerd Tele-beeldveld voor dit model.', unknownAdvice:'Geen betrouwbaar kadreringsadvies mogelijk. Controleer het beeldveld handmatig.', small:'Gewone opname past waarschijnlijk met marge.', large:'Overweeg een mozaïek: de geschatte omvang is groter dan de Tele-diagonaal. Wide heeft een ander beeldveld.', middle:'Controleer oriëntatie en marges; een mozaïek kan helpen.', multiNight:'Het integratiedoel kan over meerdere nachten lopen; dit is niet de werkelijke integratietijd.', notSet:'Niet beoordeeld'},
+    fr: {goal:'Objectif indicatif d’intégration', available:'Créneau disponible', camera:'Caméra', title:'Champ et cadrage', size:'Grand axe (catalogue)', field:'Champ Tele estimé', unknownSize:'Taille indisponible dans le catalogue.', unknownField:'Aucun champ Tele vérifié pour ce modèle.', unknownAdvice:'Conseil de cadrage non fiable. Vérifiez le cadrage manuellement.', small:'Une seule image devrait convenir avec marge.', large:'Envisagez une mosaïque : la taille estimée dépasse la diagonale Tele. Wide a un champ différent.', middle:'Vérifiez orientation et marges ; une mosaïque peut aider.', multiNight:'L’objectif peut être réparti sur plusieurs nuits ; il ne s’agit pas du temps d’intégration réel.', notSet:'Non évalué'}
+  })[lang] || null;
+  const framing = framingLabels || ({goal:'Integration goal', available:'Available window', camera:'Camera', title:'Field of view and framing', size:'Catalogue major axis', field:'Estimated Tele field', unknownSize:'Size unavailable.', unknownField:'Field unavailable.', unknownAdvice:'Check framing manually.', small:'Single frame likely fits.', large:'Consider mosaic framing.', middle:'Check orientation and margins.', multiNight:'The integration goal may span nights.', notSet:'Not assessed'});
 
   const ids = {
     M31: 'galaxy',
@@ -658,6 +698,11 @@ $('send').addEventListener('click', async () => {
       gain: 80,
       filter: 'Duo-Band Filter'
     },
+    supernova_remnant: {exposure: 30, gain: 80, filter: 'Astro Filter'},
+    mixed_nebula: {exposure: 15, gain: 80, filter: 'Astro Filter'},
+    dark_nebula: {exposure: 30, gain: 80, filter: 'Astro Filter'},
+    nebula: {exposure: 15, gain: 80, filter: 'Astro Filter'},
+    star: {exposure: 5, gain: 20, filter: 'Astro Filter'},
     unknown: {
       exposure: 15,
       gain: 80,
@@ -671,6 +716,11 @@ $('send').addEventListener('click', async () => {
   const context = element('adsCaptureContext');
   const hint = element('adsCaptureHint');
   const statusLabel = element('adsCaptureStatus');
+  const framingPanel = element('adsCaptureFraming');
+  element('adsCaptureGoalLabel').textContent = framing.goal;
+  element('adsCaptureDurationLabel').textContent = framing.available;
+  element('adsCaptureCameraLabel').textContent = framing.camera;
+  element('adsCaptureFramingTitle').textContent = framing.title;
 
   element('adsCaptureAssistantTitle').textContent =
     labels.title;
@@ -687,9 +737,9 @@ $('send').addEventListener('click', async () => {
   applyButton.textContent = labels.apply;
 
   function normalizeId(value) {
-    return String(value || '')
-      .toUpperCase()
-      .replace(/\s+/g, '');
+    const text = String(value || '').trim();
+    const match = /^(M|NGC|IC|HIP|C|B|CR|MEL|UGC|H)[\s_-]*0*(\d+)([A-Za-z]?)$/i.exec(text);
+    return match ? match[1].toUpperCase() + match[2].replace(/^0+(?=\d)/, '') + match[3].toUpperCase() : text;
   }
 
   function supportedValue(requested, values) {
@@ -718,8 +768,9 @@ $('send').addEventListener('click', async () => {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
 
+    const hourUnit = lang === 'nl' ? 'u' : 'h';
     return hours
-      ? `${hours}h ${String(rest).padStart(2, '0')}m`
+      ? `${hours}${hourUnit} ${String(rest).padStart(2, '0')}m`
       : `${rest}m`;
 
   }
@@ -806,8 +857,13 @@ $('send').addEventListener('click', async () => {
 
     const target = TARGETS[0];
 
-    const type =
-      ids[normalizeId(target.id)] || 'unknown';
+    const meta = window.PT_ADS_TARGET;
+    const matching = meta && normalizeId(meta.id) === normalizeId(target.id)
+      && Math.abs(meta.ra - target.ra) <= 1e-8 && Math.abs(meta.dec - target.dec) <= 1e-8;
+    const sharedType = matching && Object.prototype.hasOwnProperty.call(profiles, meta.type)
+      ? meta.type : 'unknown';
+    const key = normalizeId(target.id);
+    const type = Object.prototype.hasOwnProperty.call(ids, key) ? ids[key] : sharedType;
 
     const profile = profiles[type];
     const allowed = LIMITS[model];
@@ -837,7 +893,7 @@ $('send').addEventListener('click', async () => {
       return unavailable(labels.invalid);
     }
 
-    const window = captureWindow();
+    const capturePeriod = captureWindow();
 
     return {
       available: true,
@@ -846,7 +902,8 @@ $('send').addEventListener('click', async () => {
       exposure,
       gain,
       filter,
-      window
+      window: capturePeriod,
+      size: matching ? meta.size : null
     };
 
   }
@@ -856,6 +913,7 @@ $('send').addEventListener('click', async () => {
     const data = recommendation();
 
     metrics.hidden = !data.available;
+    framingPanel.hidden = !data.available;
     applyButton.disabled = !data.available;
 
     statusLabel.textContent = '';
@@ -883,22 +941,38 @@ $('send').addEventListener('click', async () => {
         ? data.filter.replace(' Filter', '')
         : labels.unchanged;
 
+    const goals = {galaxy: [120,240], emission: [120,240], reflection: [120,240],
+      open_cluster: [30,90], globular: [60,120], planetary: [60,120],
+      supernova_remnant: [120,240], dark_nebula: [120,240], mixed_nebula: [60,180]};
+    const goal = goals[data.type];
+    element('adsCaptureGoal').textContent = goal
+      ? goal.map(durationText).join(' – ') : framing.notSet;
+    element('adsCaptureDuration').textContent = data.window
+      ? durationText(data.window.minutes) : framing.notSet;
+    element('adsCaptureCamera').textContent = 'Tele';
+
+    const sizeKnown = Number.isFinite(data.size) && data.size > 0;
+    const fov = {'Dwarf 3':[2.93,1.65], 'Dwarf Mini':[2.13,1.20]}[data.model];
+    element('adsCaptureFramingSize').textContent = sizeKnown
+      ? framing.size + ': ' + data.size.toFixed(1) + '′' : framing.unknownSize;
+    element('adsCaptureFramingField').textContent = fov
+      ? framing.field + ': ' + fov.map(v => v.toFixed(2) + '°').join(' × ') : framing.unknownField;
+    let advice = framing.unknownAdvice;
+    if (sizeKnown && fov) {
+      advice = data.size <= 0.8 * Math.min(...fov) * 60 ? framing.small
+        : data.size > Math.hypot(...fov) * 60 ? framing.large : framing.middle;
+    }
+    element('adsCaptureFramingAdvice').textContent = advice;
+
     let description = labels.hint;
-
+    if (goal) description += ' ' + framing.multiNight;
     if (data.window) {
-
-      description += ' ' + labels.duration + ': '
-        + durationText(data.window.minutes) + '.';
-
       if (data.window.end.getTime() <= Date.now()) {
         description += ' ' + labels.historical;
         applyButton.disabled = true;
       }
-
     } else {
-
       description += ' ' + labels.no_window;
-
     }
 
     hint.textContent = description;

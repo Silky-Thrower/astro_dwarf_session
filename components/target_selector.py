@@ -29,6 +29,7 @@ from components.target_visibility import (
 from components.target_thumbnails import (
     target_thumbnail,
     target_credit,
+    registered_target_image_key,
 )
 
 
@@ -1115,8 +1116,10 @@ def build_target_selector(
             )
 
             full_entry = full_entries.get(object_select.value) if key else None
-            # Only known, curated IDs are passed to the thumbnail helper.
+            # Preserve curated images; allow explicitly credited catalogue images.
             image_key = next((k for k in TARGETS if normalize_id(k) == normalize_id(key)), None) if key else None
+            if not image_key and key:
+                image_key = registered_target_image_key(key)
             thumbnail = target_thumbnail(image_key) if image_key else None
             credit = target_credit(image_key) if image_key else {}
 

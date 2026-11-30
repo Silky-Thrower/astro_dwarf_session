@@ -167,7 +167,7 @@ def clip_optimal_window(profile, optimal):
 
 def altitude_svg(
     profile, optimal, timezone_name, language="en",
-    *, show_moon=True, show_optimal=True,
+    *, show_moon=True, show_optimal=True, min_altitude=MIN_ALTITUDE,
 ):
     zone = ZoneInfo(timezone_name)
 
@@ -215,12 +215,12 @@ def altitude_svg(
                 f'height="{height}" class="ads-chart-optimal-zone"/>'
             )
 
-    for value in (-90, -60, -30, 0, MIN_ALTITUDE, 60, 90):
+    for value in sorted({-90, -60, -30, 0, min_altitude, 60, 90}):
         py = y(value)
 
         css = (
-            "ads-chart-horizon" if value == 0
-            else "ads-chart-threshold" if value == MIN_ALTITUDE
+            "ads-chart-threshold" if value == min_altitude
+            else "ads-chart-horizon" if value == 0
             else "ads-chart-grid"
         )
 
@@ -315,7 +315,7 @@ def altitude_svg(
 
 def render_altitude_chart(
     *, ra, dec, latitude, longitude, window,
-    optimal=None, timezone_name, language="en",
+    optimal=None, timezone_name, language="en", min_altitude=MIN_ALTITUDE,
 ):
     if not window:
         return
@@ -350,7 +350,7 @@ def render_altitude_chart(
         toggles = {"moon": True, "optimal": True}
 
         graph = ui.html(
-            altitude_svg(profile, optimal, timezone_name, language),
+            altitude_svg(profile, optimal, timezone_name, language, min_altitude=min_altitude),
             sanitize=False,
         ).classes("ads-chart-svg w-full")
 
@@ -362,6 +362,7 @@ def render_altitude_chart(
                     profile, optimal, timezone_name, language,
                     show_moon=toggles["moon"],
                     show_optimal=toggles["optimal"],
+                    min_altitude=min_altitude,
                 )
             )
 
@@ -378,7 +379,7 @@ def render_altitude_chart(
                     text = labels[key]
 
                     if key == "minimum":
-                        text += f": {MIN_ALTITUDE:g} deg"
+                        text += f": {min_altitude:g} deg"
 
                     ui.label(text)
 

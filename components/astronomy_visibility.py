@@ -155,11 +155,18 @@ def evaluate_catalogue(
     timezone_name: str,
     *,
     now: datetime | None = None,
+    min_altitude: float = MIN_ALTITUDE,
+    min_window_minutes: int = MIN_WINDOW_MINUTES,
 ) -> list[dict]:
 
     latitude, longitude = validate_site(
         latitude, longitude
     )
+
+    if not math.isfinite(min_altitude) or not 0 <= min_altitude <= 90:
+        raise ValueError("Invalid minimum altitude")
+    if not isinstance(min_window_minutes, int) or not 15 <= min_window_minutes <= 720:
+        raise ValueError("Invalid minimum duration")
 
     zone = ZoneInfo(timezone_name)
 
@@ -229,7 +236,7 @@ def evaluate_catalogue(
                 last - first
             ).total_seconds() / 60.0
 
-            if minutes >= MIN_WINDOW_MINUTES:
+            if minutes >= min_window_minutes:
 
                 highest = max(
                     active, key=lambda item: item[1]
@@ -263,7 +270,7 @@ def evaluate_catalogue(
 
             peak = alt if peak is None else max(peak, alt)
 
-            if alt >= MIN_ALTITUDE:
+            if alt >= min_altitude:
                 active.append((moment, alt))
             else:
                 finish_window()

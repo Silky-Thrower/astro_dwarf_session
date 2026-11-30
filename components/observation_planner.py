@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import math
+import re
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -17,6 +19,7 @@ from components.astronomy_catalogue import (
 from components.target_thumbnails import (
     target_thumbnail,
     target_credit,
+    registered_target_image_key,
 )
 from components.astronomy_visibility import evaluate_catalogue
 from components.astronomy_moon import assess_window
@@ -1022,8 +1025,9 @@ def render_compact_object(
 
     legacy_key = next((key for key in TARGETS
                        if normalize_id(key) == normalize_id(target_id)), None)
-    thumbnail = target_thumbnail(legacy_key) if legacy_key else None
-    credit = target_credit(legacy_key) if legacy_key else {}
+    image_key = legacy_key or registered_target_image_key(target_id)
+    thumbnail = target_thumbnail(image_key) if image_key else None
+    credit = target_credit(image_key) if image_key else {}
 
     optimized_result = (
         compact_window_choice(result)
@@ -1077,6 +1081,16 @@ def render_compact_object(
                 ui.label(
                     target_id
                 ).classes("ads-smart-help")
+                metadata_labels = ADVANCED_LABELS.get(language, ADVANCED_LABELS['en'])
+                metadata_parts = []
+                if entry.get('magnitude') is not None:
+                    metadata_parts.append(f"{metadata_labels['magnitude_short']}: {entry['magnitude']}")
+                if entry.get('size'):
+                    metadata_parts.append(f"{metadata_labels['size_short']}: {entry['size']}")
+                if entry.get('constellation'):
+                    metadata_parts.append(f"{metadata_labels['constellation_short']}: {entry['constellation']}")
+                if metadata_parts:
+                    ui.label(' · '.join(metadata_parts)).classes('ads-smart-help')
 
                 ui.label(
                     visibility_labels[status]
@@ -1242,6 +1256,7 @@ def render_compact_object(
                                     optimal=optimal,
                                     timezone_name=zone.key,
                                     language=language,
+                                    min_altitude=result.get("min_altitude", 25.0),
                                 )
                             chart_button.set_visibility(False)
                         except Exception:
@@ -1512,12 +1527,92 @@ COLLECTION_LABELS = {'en': {'collection': 'Object collection',
         'empty': 'Aucun objet correspondant.',
         'expired': 'Ce créneau a commencé. Relancez la recherche.'}}
 
+ADVANCED_LABELS = {'en': {'advanced': 'Advanced filters', 'altitude': 'Minimum altitude (°)', 'duration': 'Minimum available duration (min)', 'magnitude': 'Maximum magnitude (lower is brighter)', 'size': 'Minimum major axis (arcmin)', 'constellation': 'Constellation (catalogue name or code)', 'moon_rank': 'Rank by low moonlight window', 'moon_order': 'Selected visibility window of each matching object assessed; longest low-impact period first.', 'missing': 'Unknown metadata is excluded only when its filter is active. Size is a catalogue estimate.', 'meta': 'Catalogue data', 'magnitude_short': 'Magnitude', 'size_short': 'Angular size', 'constellation_short': 'Constellation'}, 'nl': {'advanced': 'Geavanceerde filters', 'altitude': 'Minimale hoogte (°)', 'duration': 'Minimale beschikbare duur (min)', 'magnitude': 'Maximale magnitude (lager is helderder)', 'size': 'Minimale grootste as (boogminuten)', 'constellation': 'Sterrenbeeld (catalogusnaam of code)', 'moon_rank': 'Sorteren op gunstige maanlichtperiode', 'moon_order': 'Het gekozen zichtbaarheidstijdslot van elk passend object is beoordeeld; langste periode met lage invloed eerst.', 'missing': 'Onbekende gegevens worden alleen bij een actief filter uitgesloten. Grootte is een catalogusschatting.', 'meta': 'Catalogusgegevens', 'magnitude_short': 'Magnitude', 'size_short': 'Hoekgrootte', 'constellation_short': 'Sterrenbeeld'}, 'fr': {'advanced': 'Filtres avancés', 'altitude': 'Altitude minimale (°)', 'duration': 'Durée minimale disponible (min)', 'magnitude': 'Magnitude maximale (plus faible = plus brillant)', 'size': 'Grand axe minimal (minutes d’arc)', 'constellation': 'Constellation (nom ou code du catalogue)', 'moon_rank': 'Trier par créneau lunaire favorable', 'moon_order': 'Créneau de visibilité retenu pour chaque objet évalué ; période de faible influence la plus longue en premier.', 'missing': 'Les données inconnues sont exclues uniquement si le filtre correspondant est actif. Taille estimée.', 'meta': 'Données du catalogue', 'magnitude_short': 'Magnitude', 'size_short': 'Taille angulaire', 'constellation_short': 'Constellation'}}
+
+
+def catalogue_size_arcmin(value):
+    """Return the estimated major axis in arcminutes, or None.
+
+    Shared catalogue sizes include 63'x178', 6.7', 178x63',
+    and numeric arcminutes. Each axis may also have an explicit unit.
+    A single unit applies to both axes when the other is omitted.
+    """
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        number = float(value)
+        return number if math.isfinite(number) and 0 < number <= 21600 else None
+    text = str(value).strip().lower()
+    text = text.translate(str.maketrans({"′": "'", "’": "'", '″': '"', '”': '"'}))
+    number = r"(\d+(?:[.,]\d+)?)"
+    unit = r"(arcminutes?|arcmins?|arcseconds?|arcsecs?|degrees?|deg|[°'\"])?"
+    axis = number + r"\s*" + unit
+    match = re.fullmatch(axis + r"(?:\s*[x×]\s*" + axis + r")?", text)
+    if not match:
+        return None
+    a, ua, b, ub = match.groups()
+
+    def to_arcmin(raw, suffix):
+        n = float(raw.replace(',', '.'))
+        suffix = suffix or ''
+        if suffix in ('°', 'deg', 'degree', 'degrees'):
+            n *= 60
+        elif suffix == '"' or suffix.startswith('arcsec'):
+            n /= 60
+        return n
+
+    axes = [to_arcmin(a, ua or ub)]
+    if b is not None:
+        axes.append(to_arcmin(b, ub or ua))
+    if not all(math.isfinite(n) and 0 < n <= 21600 for n in axes):
+        return None
+    return max(axes)
+
+
+def filter_observation_metadata(catalogue, magnitude=None, size=None, constellation=''):
+    if magnitude is not None and (not math.isfinite(magnitude) or not -30 <= magnitude <= 40):
+        raise ValueError('Invalid magnitude')
+    if size is not None and (not math.isfinite(size) or not 0 <= size <= 21600):
+        raise ValueError('Invalid angular size')
+    constellation = str(constellation or '').strip().casefold()
+    result = {}
+    for key, entry in catalogue.items():
+        mag = entry.get('magnitude')
+        major = catalogue_size_arcmin(entry.get('size'))
+        if magnitude is not None and (not isinstance(mag, (int, float)) or not math.isfinite(mag) or mag > magnitude):
+            continue
+        if size is not None and (major is None or major < size):
+            continue
+        if constellation and constellation not in str(entry.get('constellation') or '').casefold():
+            continue
+        result[key] = entry
+    return result
+
+
+def evaluate_filtered_catalogue(catalogue, latitude, longitude, day, zone, min_altitude, min_duration):
+    rows = evaluate_catalogue(catalogue, latitude, longitude, day, zone,
+                              min_altitude=min_altitude, min_window_minutes=min_duration)
+    for row in rows:
+        row["min_altitude"] = min_altitude
+    return rows
+
+
+def rank_moon_rows(rows):
+    def key(row):
+        best = row.get('best') or {}
+        moon = row.get('moon') or {}
+        optimal = moon.get('optimal') or {}
+        # Unknown assessments are never ranked as favourable.
+        tier = {'low': 0, 'moderate': 1, 'high': 2}.get(moon.get('impact'), 3)
+        return (not bool(best), -optimal.get('minutes', 0), tier, -best.get('minutes', 0))
+    return sorted(rows, key=key)
+
 OBSERVATION_PAGE_SIZE = 12
 
 
-def observation_collection(collection, category="all", query="", *, shared=None):
+def observation_collection(collection, category="all", query="", *, shared=None, metadata=False):
     """Keep legacy coordinates for quick selections; shared coordinates for full mode."""
-    if collection == "recommended" and category == "all" and not query.strip():
+    if collection == "recommended" and category == "all" and not query.strip() and not metadata:
         return {key: dict(entry) for key, entry in TARGETS.items()}
     if shared is None:
         shared = load_ads_catalogue(curated=TARGETS)
@@ -1564,6 +1659,7 @@ def build_observation_planner(
     language = get_language()
     labels = LABELS.get(language, LABELS["en"])
     collection_labels = COLLECTION_LABELS.get(language, COLLECTION_LABELS["en"])
+    advanced = ADVANCED_LABELS.get(language, ADVANCED_LABELS["en"])
 
     def label(key):
         return labels[key]
@@ -1652,6 +1748,16 @@ def build_observation_planner(
             ).classes("w-full")
             visible_only = ui.checkbox(collection_labels["visible"], value=True)
 
+        with ui.expansion(advanced['advanced'], icon='tune', value=False).classes('w-full'):
+            with ui.element('div').classes('ads-smart-input-grid'):
+                min_altitude = ui.number(advanced['altitude'], value=25, min=0, max=90, step=1).props('outlined dense').classes('w-full')
+                min_duration = ui.number(advanced['duration'], value=15, min=15, max=720, step=5).props('outlined dense').classes('w-full')
+                max_magnitude = ui.number(advanced['magnitude'], min=-30, max=40, step=0.1).props('outlined dense clearable').classes('w-full')
+                min_size = ui.number(advanced['size'], min=0, max=21600, step=1).props('outlined dense clearable').classes('w-full')
+                constellation = ui.input(advanced['constellation']).props('outlined dense clearable').classes('w-full')
+                moon_rank = ui.checkbox(advanced['moon_rank'], value=False)
+            ui.label(advanced['missing']).classes('ads-smart-help')
+
         with ui.row().classes("w-full items-center gap-2"):
 
             def set_tonight():
@@ -1720,7 +1826,8 @@ def build_observation_planner(
         state = {"rows": [], "site": None, "day": None, "page": 0,
                  "generation": 0, "busy": False, "moon_cache": {}}
         controls = (find_button, tonight_button, site_select, night, collection, category,
-                    search_input, visible_only)
+                    search_input, visible_only, min_altitude, min_duration,
+                    max_magnitude, min_size, constellation, moon_rank)
 
         def set_busy(value):
             state["busy"] = value
@@ -1732,7 +1839,7 @@ def build_observation_planner(
             state.update(rows=[], site=None, day=None, page=0, moon_cache={})
             results.clear()
 
-        for control in (site_select, night, collection, category, search_input, visible_only):
+        for control in controls[2:]:
             control.on_value_change(lambda _: clear_results())
 
         async def render_page(page):
@@ -1769,7 +1876,7 @@ def build_observation_planner(
                     first = page * OBSERVATION_PAGE_SIZE + 1
                     last = first + len(subset) - 1
                     ui.label(f'{collection_labels["shown"]}: {first}–{last}/{total}').classes("ads-smart-help")
-                    ui.label(collection_labels["rank"]).classes("ads-smart-help")
+                    ui.label(advanced["moon_order"] if moon_rank.value else collection_labels["rank"]).classes("ads-smart-help")
                 if pages > 1:
                     async def previous_page():
                         await change_page(page - 1)
@@ -1823,13 +1930,28 @@ def build_observation_planner(
             clear_results()
             generation = state["generation"]
             try:
+                magnitude = max_magnitude.value
+                size = min_size.value
+                constellation_text = str(constellation.value or '').strip()
+                altitude_value = float(min_altitude.value)
+                duration_value = float(min_duration.value)
+                if not duration_value.is_integer():
+                    raise ValueError('Minimum duration must be a whole number')
                 catalogue = observation_collection(
                     collection.value, category.value, str(search_input.value or ""),
+                    metadata=(magnitude is not None or size is not None or bool(constellation_text)),
                 )
+                catalogue = filter_observation_metadata(catalogue, magnitude, size, constellation_text)
                 rows = await run.cpu_bound(
-                    evaluate_catalogue, catalogue, float(site.latitude),
-                    float(site.longitude), day, site.timezone,
+                    evaluate_filtered_catalogue, catalogue, float(site.latitude),
+                    float(site.longitude), day, site.timezone, altitude_value, int(duration_value),
                 )
+                if moon_rank.value:
+                    assessed = await run.cpu_bound(assess_observation_rows, rows, float(site.latitude), float(site.longitude))
+                    if generation != state['generation']:
+                        return
+                    rows = rank_moon_rows(assessed)
+                    state['moon_cache'] = {row['id']: row for row in rows}
                 if generation != state["generation"]:
                     return
                 state.update(rows=rows, site=site, day=day)
