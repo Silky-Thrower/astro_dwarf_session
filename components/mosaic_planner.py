@@ -67,6 +67,9 @@ def register_mosaic_planner() -> None:
                 build_target_selector(
                     dwarf_uid=dwarf_uid,
                     current_page="mosaic",
+                    query=dict(
+                        context.client.request.query_params
+                    ),
                 )
 
             template = ASSET.read_text(encoding="utf-8")
@@ -93,42 +96,6 @@ def register_mosaic_planner() -> None:
                         panel.dataset.mosaicReady = 'true';
                         const config = {config};
                         {script}
-
-                        const targetQuery = new URLSearchParams(
-                            window.location.search
-                        );
-
-                        if (
-                            targetQuery.has('ra')
-                            && targetQuery.has('dec')
-                        ) {{
-                            const targetRa = Number(
-                                targetQuery.get('ra')
-                            );
-
-                            const targetDec = Number(
-                                targetQuery.get('dec')
-                            );
-
-                            if (
-                                Number.isFinite(targetRa)
-                                && Number.isFinite(targetDec)
-                                && targetRa >= 0
-                                && targetRa < 24
-                                && targetDec >= -90
-                                && targetDec <= 90
-                            ) {{
-                                document.getElementById(
-                                    'centerRa'
-                                ).value = targetRa;
-
-                                document.getElementById(
-                                    'centerDec'
-                                ).value = targetDec;
-
-                                drawSkyChart();
-                            }}
-                        }}
 
                     }})();
                 """)

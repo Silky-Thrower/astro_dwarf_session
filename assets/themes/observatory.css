@@ -1149,3 +1149,31 @@ body.body--dark .ads-mosaic-import-summary {
 .ads-mosaic-import-title {
     letter-spacing: .01em;
 }
+
+
+/* Observatory target synchronization V1.4 */
+
+.ads-target-active-summary {
+    border-left: 3px solid #37799d;
+}
+
+.ads-target-preview {
+    background: var(--astro-panel);
+}
+
+.ads-target-preview-frame {
+    border: 1px solid var(--astro-border);
+}
+
+body.body--dark .ads-target-active-summary {
+    background: #142437;
+    border-left-color: #64d9f8;
+}
+
+body.body--dark .ads-target-preview {
+    background: #142437;
+}
+
+body.body--dark .ads-target-sync-note.is-draft {
+    background: rgba(241, 194, 115, .08);
+}

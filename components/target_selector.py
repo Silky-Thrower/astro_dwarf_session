@@ -5,10 +5,16 @@ from __future__ import annotations
 
 import math
 from urllib.parse import urlencode
+from datetime import datetime, date
+from collections.abc import Mapping
 
 from nicegui import ui
 
 from components.i18n import get_language
+from components.target_thumbnails import (
+    target_thumbnail,
+    target_credit,
+)
 
 
 # Approximate J2000 coordinates.
@@ -169,23 +175,371 @@ def target_text(key: str) -> str:
     return LABELS.get(language, LABELS["en"])[key]
 
 
+
+SYNC_LABELS = {
+    "en": {
+        "active": "Active target on page load",
+        "draft": "New selection - not yet applied",
+        "same": "Target synchronized",
+        "changed": "New target selected",
+        "custom": "Custom target",
+        "preserve": "The imported observation window will be preserved if the planning context is unchanged.",
+        "discard": "The previous observation window will not be reused for this target.",
+        "reference": "Reference image",
+        "missing": "No preview available",
+        "none": "No active target loaded",
+        "reset": "Restore loaded target",
+        "manual": "Custom coordinates",
+        "multiple": "A multi-target plan is loaded. Choosing one object creates a new single-target plan.",
+        "time_warning": "Visibility must be checked again before scheduling.",
+        "preview": "Selection preview",
+        "device_error": "Could not read the current planner settings. Try again.",
+    },
+
+    "nl": {
+        "active": "Actief object bij laden",
+        "draft": "Nieuwe selectie - nog niet toegepast",
+        "same": "Object gesynchroniseerd",
+        "changed": "Nieuw object geselecteerd",
+        "custom": "Handmatig object",
+        "preserve": "Het overgenomen tijdslot blijft behouden als de planningscontext niet gewijzigd is.",
+        "discard": "Het vorige tijdslot wordt niet overgenomen voor dit object.",
+        "reference": "Referentiebeeld",
+        "missing": "Geen voorbeeld beschikbaar",
+        "none": "Geen actief object geladen",
+        "reset": "Geladen object herstellen",
+        "manual": "Handmatige coordinaten",
+        "multiple": "Er is een planning met meerdere objecten geladen. Een nieuwe selectie maakt een planning voor een object.",
+        "time_warning": "Controleer de zichtbaarheid opnieuw voordat je de opname plant.",
+        "preview": "Voorbeeld van selectie",
+        "device_error": "De huidige plannerinstellingen konden niet worden gelezen. Probeer opnieuw.",
+    },
+
+    "fr": {
+        "active": "Objet actif au chargement",
+        "draft": "Nouvelle selection - pas encore appliquee",
+        "same": "Objet synchronise",
+        "changed": "Nouvel objet selectionne",
+        "custom": "Objet personnalise",
+        "preserve": "Le creneau importe sera conserve si le contexte reste inchange.",
+        "discard": "Le creneau precedent ne sera pas reutilise pour cet objet.",
+        "reference": "Image de reference",
+        "missing": "Apercu indisponible",
+        "none": "Aucun objet actif",
+        "reset": "Restaurer l'objet charge",
+        "manual": "Coordonnees manuelles",
+        "multiple": "Un plan multi-cibles est charge. Une nouvelle selection cree un plan pour un seul objet.",
+        "time_warning": "Verifiez de nouveau la visibilite avant la planification.",
+        "preview": "Apercu de la selection",
+        "device_error": "Impossible de lire les parametres actuels. Reessayez.",
+    },
+}
+
+
+def valid_coordinates(ra, dec):
+
+    try:
+        ra = float(ra)
+        dec = float(dec)
+
+    except (TypeError, ValueError):
+        return None
+
+    if not math.isfinite(ra) or not math.isfinite(dec):
+        return None
+
+    if not 0 <= ra < 24:
+        return None
+
+    if not -90 <= dec <= 90:
+        return None
+
+    return ra, dec
+
+
+def normalize_catalogue_id(value):
+
+    return "".join(
+        str(value or "").upper().split()
+    )
+
+
+def coordinates_match(first, second):
+
+    if first is None or second is None:
+        return False
+
+    return (
+        math.isclose(
+            first[0], second[0],
+            rel_tol=0,
+            abs_tol=1e-8,
+        )
+        and math.isclose(
+            first[1], second[1],
+            rel_tol=0,
+            abs_tol=1e-8,
+        )
+    )
+
+
+def resolve_catalogue_id(
+    target_id,
+    coordinates,
+    target_name="",
+):
+
+    if coordinates is None:
+        return None
+
+    normalized = normalize_catalogue_id(target_id)
+
+    for key, entry in TARGETS.items():
+
+        if not coordinates_match(
+            coordinates,
+            (entry["ra"], entry["dec"]),
+        ):
+            continue
+
+        if normalized:
+
+            if normalized == normalize_catalogue_id(key):
+                return key
+
+            continue
+
+        names = {
+            key.casefold(),
+            entry["en"].casefold(),
+            entry["nl"].casefold(),
+            entry["fr"].casefold(),
+        }
+
+        names.update({
+            f'{entry["en"]} ({key})'.casefold(),
+            f'{entry["nl"]} ({key})'.casefold(),
+            f'{entry["fr"]} ({key})'.casefold(),
+        })
+
+        if str(target_name).strip().casefold() in names:
+            return key
+
+    return None
+
+
+def resolve_loaded_target(query):
+
+    if query.get("targets"):
+        return None
+
+    coordinates = valid_coordinates(
+        query.get("ra"),
+        query.get("dec"),
+    )
+
+    if coordinates is None:
+        return None
+
+    name = str(
+        query.get("name") or ""
+    ).strip()
+
+    target_id = resolve_catalogue_id(
+        query.get("id"),
+        coordinates,
+        name,
+    )
+
+    if not name:
+
+        if target_id:
+            name = TARGETS[target_id]["en"]
+
+        else:
+            name = (
+                f"RA {coordinates[0]:.4f}, "
+                f"Dec {coordinates[1]:.4f}"
+            )
+
+    return {
+        "id": target_id,
+        "name": name,
+        "ra": coordinates[0],
+        "dec": coordinates[1],
+    }
+
+
+def same_target(
+    loaded,
+    target_id,
+    name,
+    coordinates,
+):
+
+    if loaded is None:
+        return False
+
+    if not coordinates_match(
+        coordinates,
+        (loaded["ra"], loaded["dec"]),
+    ):
+        return False
+
+    if loaded["id"] or target_id:
+
+        return bool(
+            loaded["id"]
+            and target_id
+            and loaded["id"] == target_id
+        )
+
+    return (
+        str(name).strip().casefold()
+        == loaded["name"].strip().casefold()
+    )
+
+
+def valid_location(latitude, longitude):
+
+    try:
+        latitude = float(latitude)
+        longitude = float(longitude)
+
+    except (TypeError, ValueError):
+        return None
+
+    if not math.isfinite(latitude):
+        return None
+
+    if not math.isfinite(longitude):
+        return None
+
+    if not -90 <= latitude <= 90:
+        return None
+
+    if not -180 <= longitude <= 180:
+        return None
+
+    return latitude, longitude
+
+
+def valid_window(start, end):
+
+    if not start or not end:
+        return False
+
+    try:
+
+        first = datetime.fromisoformat(
+            str(start).replace("Z", "+00:00")
+        )
+
+        last = datetime.fromisoformat(
+            str(end).replace("Z", "+00:00")
+        )
+
+        return (
+            first.tzinfo is not None
+            and last.tzinfo is not None
+            and last > first
+        )
+
+    except (TypeError, ValueError):
+        return False
+
+
+def navigation_context(
+    query,
+    preserve_window=False,
+):
+
+    params = {}
+
+    site = str(
+        query.get("site") or ""
+    ).strip()
+
+    location = valid_location(
+        query.get("lat"),
+        query.get("lon"),
+    )
+
+    if site:
+        params["site"] = site
+
+    if location is not None:
+        params["lat"] = location[0]
+        params["lon"] = location[1]
+
+    day = query.get("date")
+
+    if day:
+
+        try:
+            params["date"] = date.fromisoformat(
+                str(day)
+            ).isoformat()
+
+        except ValueError:
+            pass
+
+    if preserve_window and valid_window(
+        query.get("start"),
+        query.get("end"),
+    ):
+
+        params["start"] = query["start"]
+        params["end"] = query["end"]
+
+    return params
+
+
 def build_target_selector(
     *,
     dwarf_uid: str = "",
     current_page: str = "target",
+    query: Mapping | None = None,
 ) -> None:
+
+    query = dict(query or {})
 
     language = get_language()
 
-    def label(key: str) -> str:
+    labels = SYNC_LABELS.get(
+        language,
+        SYNC_LABELS["en"],
+    )
+
+    def label(key):
         return target_text(key)
+
+    def sync(key):
+        return labels[key]
 
     options = {
         key: f"{value.get(language, value['en'])} ({key})"
         for key, value in TARGETS.items()
     }
 
-    with ui.card().classes("ads-target-selector w-full"):
+    loaded = resolve_loaded_target(query)
+
+    initial_id = loaded["id"] if loaded else None
+
+    initial_name = (
+        options[initial_id]
+        if initial_id
+        else loaded["name"] if loaded else ""
+    )
+
+    initial_ra = loaded["ra"] if loaded else None
+    initial_dec = loaded["dec"] if loaded else None
+
+    restoring = False
+
+    with ui.card().classes(
+        "ads-target-selector ads-target-sync w-full"
+    ):
 
         ui.label(label("title")).classes(
             "ads-target-selector-title"
@@ -195,26 +549,52 @@ def build_target_selector(
             "ads-target-selector-help"
         )
 
+        if loaded:
+
+            with ui.element("div").classes(
+                "ads-target-active-summary"
+            ):
+
+                ui.label(sync("active")).classes(
+                    "ads-target-sync-caption"
+                )
+
+                ui.label(initial_name).classes(
+                    "ads-target-sync-name"
+                )
+
+                ui.label(
+                    f'RA {loaded["ra"]:.4f} h | '
+                    f'Dec {loaded["dec"]:.4f} deg'
+                ).classes("ads-target-selector-help")
+
+        elif query.get("targets"):
+
+            ui.label(sync("multiple")).classes(
+                "ads-target-sync-warning"
+            )
+
         object_select = ui.select(
             options=options,
+            value=initial_id,
             label=label("choose"),
             with_input=True,
             clearable=True,
         ).props("outlined dense").classes("w-full")
 
-        selected_info = ui.label("").classes(
-            "ads-target-selected-info"
+        preview = ui.column().classes(
+            "ads-target-preview w-full gap-2"
         )
 
         with ui.expansion(
             label("advanced"),
             icon="tune",
-            value=False,
+            value=bool(loaded and not initial_id),
         ).classes("w-full") as advanced:
 
             name = ui.input(
                 label=label("name"),
-                value="",
+                value=initial_name,
             ).props("outlined dense").classes("w-full")
 
             with ui.element("div").classes(
@@ -223,7 +603,7 @@ def build_target_selector(
 
                 ra = ui.number(
                     label=label("ra"),
-                    value=None,
+                    value=initial_ra,
                     min=0,
                     max=24,
                     step=0.0001,
@@ -231,7 +611,7 @@ def build_target_selector(
 
                 dec = ui.number(
                     label=label("dec"),
-                    value=None,
+                    value=initial_dec,
                     min=-90,
                     max=90,
                     step=0.0001,
@@ -241,77 +621,495 @@ def build_target_selector(
                 "ads-target-selector-help"
             )
 
-        def update_target(event) -> None:
-            key = event.value
+        def selected_catalogue_id():
 
-            if not key or key not in TARGETS:
-                name.value = ""
-                ra.value = None
-                dec.value = None
-                selected_info.set_text("")
-                return
+            key = object_select.value
 
-            entry = TARGETS[key]
+            if key not in TARGETS:
+                return None
 
-            name.value = options[key]
-            ra.value = entry["ra"]
-            dec.value = entry["dec"]
-
-            selected_info.set_text(
-                label("ready") + ": " + options[key]
+            coordinates = valid_coordinates(
+                ra.value, dec.value
             )
 
-        object_select.on_value_change(update_target)
+            return resolve_catalogue_id(
+                key,
+                coordinates,
+                name.value,
+            ) if str(name.value or "").strip() == options[key] else None
 
-        def open_planner(route: str) -> None:
+        def refresh_preview():
+
+            if restoring:
+                return
+
+            coordinates = valid_coordinates(
+                ra.value,
+                dec.value,
+            )
+
+            target_name = str(
+                name.value or ""
+            ).strip()
+
+            key = selected_catalogue_id()
+
+            preview.clear()
+
+            if coordinates is None or not target_name:
+                return
+
+            unchanged = same_target(
+                loaded,
+                key,
+                target_name,
+                coordinates,
+            )
+
+            thumbnail = (
+                target_thumbnail(key)
+                if key else None
+            )
+
+            credit = (
+                target_credit(key)
+                if key else {}
+            )
+
+            with preview:
+
+                ui.label(
+                    sync("preview")
+                    if unchanged else sync("draft")
+                ).classes("ads-target-sync-caption")
+
+                with ui.element("div").classes(
+                    "ads-target-preview-grid"
+                ):
+
+                    with ui.element("div").classes(
+                        "ads-target-preview-frame"
+                    ):
+
+                        if thumbnail:
+
+                            ui.image(
+                                thumbnail
+                            ).props(
+                                "fit=contain ratio=1.333333"
+                            ).classes(
+                                "ads-target-preview-image"
+                            )
+
+                        else:
+
+                            with ui.column().classes(
+                                "ads-target-preview-placeholder"
+                            ):
+
+                                ui.icon("auto_awesome")
+
+                                ui.label(
+                                    sync("missing")
+                                )
+
+                    with ui.column().classes(
+                        "ads-target-preview-identity"
+                    ):
+
+                        ui.label(
+                            target_name
+                        ).classes("ads-target-sync-name")
+
+                        ui.label(
+                            key or sync("custom")
+                        ).classes("ads-target-selector-help")
+
+                        ui.label(
+                            f"RA {coordinates[0]:.4f} h"
+                        ).classes("ads-target-selector-help")
+
+                        ui.label(
+                            f"Dec {coordinates[1]:.4f} deg"
+                        ).classes("ads-target-selector-help")
+
+                        ui.label(
+                            sync("same")
+                            if unchanged
+                            else sync("changed")
+                        ).classes(
+                            "ads-target-sync-status "
+                            + (
+                                "is-synchronized"
+                                if unchanged
+                                else "is-draft"
+                            )
+                        )
+
+                if thumbnail:
+
+                    ui.label(
+                        sync("reference")
+                    ).classes("ads-target-sync-caption")
+
+                    with ui.row().classes(
+                        "ads-target-preview-credit w-full"
+                    ):
+
+                        if credit.get("source"):
+
+                            ui.link(
+                                credit.get(
+                                    "file",
+                                    sync("reference"),
+                                ),
+                                credit["source"],
+                                new_tab=True,
+                            )
+
+                        if credit.get("author"):
+                            ui.label(credit["author"])
+
+                        if credit.get("license_url"):
+
+                            ui.link(
+                                credit.get("license", "License"),
+                                credit["license_url"],
+                                new_tab=True,
+                            )
+
+                        elif credit.get("license"):
+                            ui.label(credit["license"])
+
+                        if credit.get("modifications"):
+                            ui.label(credit["modifications"])
+
+                has_window = bool(
+                    query.get("start")
+                    or query.get("end")
+                )
+
+                if has_window:
+
+                    preserve = (
+                        unchanged
+                        and valid_window(
+                            query.get("start"),
+                            query.get("end"),
+                        )
+                    )
+
+                    ui.label(
+                        sync("preserve")
+                        if preserve else sync("discard")
+                    ).classes(
+                        "ads-target-sync-note "
+                        + (
+                            "is-synchronized"
+                            if preserve else "is-draft"
+                        )
+                    )
+
+        def update_target(event):
+
+            nonlocal restoring
+
+            if restoring:
+                return
+
+            restoring = True
 
             try:
-                target_name = str(name.value or "").strip()
-                target_ra = float(ra.value)
-                target_dec = float(dec.value)
 
-                if not target_name:
-                    raise ValueError()
+                key = event.value
 
-                if not math.isfinite(target_ra):
-                    raise ValueError()
+                if key not in TARGETS:
 
-                if not math.isfinite(target_dec):
-                    raise ValueError()
+                    name.value = ""
+                    ra.value = None
+                    dec.value = None
 
-                if not 0 <= target_ra < 24:
-                    raise ValueError()
+                else:
 
-                if not -90 <= target_dec <= 90:
-                    raise ValueError()
+                    entry = TARGETS[key]
 
-            except (TypeError, ValueError):
+                    name.value = options[key]
+                    ra.value = entry["ra"]
+                    dec.value = entry["dec"]
+
+            finally:
+
+                restoring = False
+
+            refresh_preview()
+
+        def restore_loaded():
+
+            nonlocal restoring
+
+            if loaded is None:
+                return
+
+            restoring = True
+
+            try:
+
+                object_select.value = initial_id
+                name.value = initial_name
+                ra.value = initial_ra
+                dec.value = initial_dec
+
+            finally:
+
+                restoring = False
+
+            refresh_preview()
+
+        object_select.on_value_change(
+            update_target
+        )
+
+        name.on_value_change(
+            lambda _: refresh_preview()
+        )
+
+        ra.on_value_change(
+            lambda _: refresh_preview()
+        )
+
+        dec.on_value_change(
+            lambda _: refresh_preview()
+        )
+
+        if loaded:
+
+            ui.button(
+                sync("reset"),
+                icon="restart_alt",
+                on_click=restore_loaded,
+            ).props("flat no-caps")
+
+        refresh_preview()
+
+        async def open_planner(route):
+
+            target_name = str(
+                name.value or ""
+            ).strip()
+
+            coordinates = valid_coordinates(
+                ra.value,
+                dec.value,
+            )
+
+            if not target_name or coordinates is None:
+
                 ui.notify(
                     label("invalid"),
                     type="warning",
                 )
+
                 return
 
-            params = {
+            target_id = selected_catalogue_id()
+
+            unchanged = same_target(
+                loaded,
+                target_id,
+                target_name,
+                coordinates,
+            )
+
+            effective_query = dict(query)
+
+            effective_dwarf = str(
+                dwarf_uid
+                or query.get("dwarf_uid")
+                or ""
+            )
+
+            preserve_window = unchanged
+
+            # Read the current Mosaic Planner controls.
+            # A changed location or centre invalidates the
+            # original visibility recommendation.
+
+            if current_page == "mosaic":
+
+                try:
+
+                    live = await ui.run_javascript("""
+                        (() => {
+                            const read = id =>
+                                document.getElementById(id)?.value ?? '';
+
+                            const browserDate = new Date(
+                                read('mpObservationDate')
+                                + 'T' + read('startTime')
+                            );
+
+                            const finish = new Date(
+                                read('mpFinish')
+                            );
+
+                            return {
+                                dwarf: read('dwarfSelect'),
+                                site: read('siteSelect'),
+                                lat: read('lat'),
+                                lon: read('lon'),
+                                ra: read('centerRa'),
+                                dec: read('centerDec'),
+                                date: read('mpObservationDate'),
+                                start: Number.isFinite(
+                                    browserDate.getTime()
+                                ) ? browserDate.toISOString() : '',
+                                end: Number.isFinite(
+                                    finish.getTime()
+                                ) ? finish.toISOString() : '',
+                            };
+                        })()
+                    """, timeout=5.0)
+
+                except Exception:
+
+                    ui.notify(
+                        sync("device_error"),
+                        type="warning",
+                    )
+
+                    return
+
+                if not isinstance(live, dict):
+
+                    ui.notify(
+                        sync("device_error"),
+                        type="warning",
+                    )
+
+                    return
+
+                effective_dwarf = str(
+                    live.get("dwarf") or ""
+                )
+
+                original_location = valid_location(
+                    query.get("lat"),
+                    query.get("lon"),
+                )
+
+                live_location = valid_location(
+                    live.get("lat"),
+                    live.get("lon"),
+                )
+
+                original_center = (
+                    (loaded["ra"], loaded["dec"])
+                    if loaded else None
+                )
+
+                live_center = valid_coordinates(
+                    live.get("ra"),
+                    live.get("dec"),
+                )
+
+                def same_instant(first, second):
+
+                    if not first or not second:
+                        return False
+
+                    try:
+
+                        a = datetime.fromisoformat(
+                            str(first).replace("Z", "+00:00")
+                        )
+
+                        b = datetime.fromisoformat(
+                            str(second).replace("Z", "+00:00")
+                        )
+
+                        return (
+                            a.tzinfo is not None
+                            and b.tzinfo is not None
+                            and a == b
+                        )
+
+                    except (TypeError, ValueError):
+                        return False
+
+                preserve_window = (
+                    preserve_window
+                    and original_location is not None
+                    and live_location is not None
+                    and coordinates_match(
+                        original_location,
+                        live_location,
+                    )
+                    and coordinates_match(
+                        original_center,
+                        live_center,
+                    )
+                    and str(query.get("site") or "")
+                        == str(live.get("site") or "")
+                    and same_instant(
+                        query.get("start"),
+                        live.get("start"),
+                    )
+                    and same_instant(
+                        query.get("end"),
+                        live.get("end"),
+                    )
+                )
+
+                for field in ("site", "lat", "lon"):
+                    effective_query.pop(field, None)
+
+                if live_location is not None:
+
+                    effective_query["lat"] = live_location[0]
+                    effective_query["lon"] = live_location[1]
+
+                    if live.get("site"):
+                        effective_query["site"] = live["site"]
+
+                # Keep the imported observation-night date.
+                # A start after midnight may belong to the
+                # preceding evening's observation night.
+
+                if not effective_query.get("date"):
+                    effective_query["date"] = live.get("date")
+
+            params = navigation_context(
+                effective_query,
+                preserve_window=preserve_window,
+            )
+
+            params.update({
                 "name": target_name,
-                "ra": target_ra,
-                "dec": target_dec,
-            }
+                "ra": coordinates[0],
+                "dec": coordinates[1],
+            })
 
-            selected_id = object_select.value
+            if target_id:
+                params["id"] = target_id
 
-            if selected_id in TARGETS:
-                entry = TARGETS[selected_id]
+            if effective_dwarf:
+                params["dwarf_uid"] = effective_dwarf
 
-                if (
-                    target_name == options[selected_id]
-                    and target_ra == entry["ra"]
-                    and target_dec == entry["dec"]
-                ):
-                    params["id"] = selected_id
+            if query.get("lang"):
+                params["lang"] = query["lang"]
 
-            if dwarf_uid:
-                params["dwarf_uid"] = dwarf_uid
+            if (
+                not preserve_window
+                and (
+                    query.get("start")
+                    or query.get("end")
+                )
+            ):
+
+                ui.notify(
+                    sync("time_warning"),
+                    type="warning",
+                )
 
             ui.navigate.to(
                 route + "?" + urlencode(params)
@@ -323,33 +1121,39 @@ def build_target_selector(
 
             with ui.column().classes("w-full gap-1"):
 
+                async def open_regular():
+                    await open_planner("/plan-target")
+
                 ui.button(
                     label("regular"),
                     icon="center_focus_strong",
-                    on_click=lambda: open_planner(
-                        "/plan-target"
-                    ),
+                    on_click=open_regular,
                 ).props("outline no-caps").classes(
                     "ads-target-choice w-full"
                 )
 
-                ui.label(label("regular_hint")).classes(
+                ui.label(
+                    label("regular_hint")
+                ).classes(
                     "ads-target-selector-help"
                 )
 
             with ui.column().classes("w-full gap-1"):
 
+                async def open_mosaic():
+                    await open_planner("/mosaic-planner")
+
                 ui.button(
                     label("mosaic"),
                     icon="grid_view",
-                    on_click=lambda: open_planner(
-                        "/mosaic-planner"
-                    ),
+                    on_click=open_mosaic,
                 ).props("outline no-caps").classes(
                     "ads-target-choice w-full"
                 )
 
-                ui.label(label("mosaic_hint")).classes(
+                ui.label(
+                    label("mosaic_hint")
+                ).classes(
                     "ads-target-selector-help"
                 )
 

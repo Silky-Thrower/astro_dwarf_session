@@ -159,6 +159,7 @@ def register_plan_target() -> None:
             build_target_selector(
                 dwarf_uid=dwarf_uid,
                 current_page="target",
+                query=dict(request.query_params),
             )
 
             has_target = bool(
