@@ -1558,3 +1558,120 @@ body.body--dark .ads-target-sync-warning {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Moonlight assessment V1.5 */
+
+.ads-moon-assessment {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 10px;
+    border: 1px solid var(--astro-border);
+    border-radius: 8px;
+}
+
+.ads-moon-title {
+    color: var(--astro-text);
+    font-size: .9rem;
+    font-weight: 600;
+}
+
+.ads-moon-phase-row {
+    flex-wrap: nowrap;
+    gap: 10px;
+    min-width: 0;
+}
+
+.ads-moon-icon {
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+}
+
+.ads-moon-icon svg {
+    display: block;
+    width: 44px;
+    height: 44px;
+}
+
+.ads-moon-phase-info {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px;
+}
+
+.ads-moon-caption {
+    color: var(--astro-muted);
+    font-size: .75rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ads-moon-illumination {
+    color: var(--astro-text);
+    font-size: 1.15rem;
+    font-weight: 600;
+}
+
+.ads-moon-metrics {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 5px 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ads-moon-value {
+    color: var(--astro-text);
+    text-align: right;
+    font-size: .85rem;
+    font-weight: 500;
+}
+
+.ads-moon-status {
+    flex-wrap: nowrap;
+    min-width: 0;
+    font-size: .82rem;
+    font-weight: 600;
+}
+
+.ads-moon-status-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ads-moon-status .q-icon {
+    flex-shrink: 0;
+    font-size: 1rem;
+}
+
+.ads-moon-assessment.is-low .ads-moon-status {
+    color: #188148;
+}
+
+.ads-moon-assessment.is-moderate .ads-moon-status {
+    color: #956114;
+}
+
+.ads-moon-assessment.is-high .ads-moon-status,
+.ads-moon-error {
+    color: #ae3134;
+}
+
+body.body--dark .ads-moon-assessment.is-low .ads-moon-status {
+    color: #73db9a;
+}
+
+body.body--dark .ads-moon-assessment.is-moderate .ads-moon-status {
+    color: #f1c273;
+}
+
+body.body--dark .ads-moon-assessment.is-high .ads-moon-status,
+body.body--dark .ads-moon-error {
+    color: #ff9a9e;
+}

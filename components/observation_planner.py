@@ -16,6 +16,8 @@ from components.target_thumbnails import (
     target_credit,
 )
 from components.astronomy_visibility import evaluate_catalogue
+from components.astronomy_moon import assess_window
+
 
 from site_registry import list_site_entries
 
@@ -41,7 +43,7 @@ LABELS = {
         "sites": "Open Sites",
         "error": "Could not calculate visibility",
         "details": "Times are shown in the observation site's timezone.",
-        "warning": "Clouds, moonlight, light pollution and obstacles are not included.",
+        "warning": "Clouds, artificial light pollution, filters and obstacles are not included. Moonlight impact is an estimate.",
         "mosaic_hint": "The mosaic planner calculates its own tile schedule.",
         "summary": "Recommended objects",
         "none": "No qualifying window for the selected night.",
@@ -66,7 +68,7 @@ LABELS = {
         "sites": "Sites openen",
         "error": "Zichtbaarheid kon niet worden berekend",
         "details": "Alle tijden staan in de tijdzone van de observatielocatie.",
-        "warning": "Bewolking, maanlicht, lichtvervuiling en obstakels worden niet meegenomen.",
+        "warning": "Bewolking, kunstmatige lichtvervuiling, filters en obstakels worden niet meegenomen. De invloed van maanlicht is een schatting.",
         "mosaic_hint": "De mozaiekplanner berekent zelf de planning per opname.",
         "summary": "Aanbevolen objecten",
         "none": "Geen geschikt tijdslot voor de gekozen nacht.",
@@ -91,12 +93,311 @@ LABELS = {
         "sites": "Ouvrir les sites",
         "error": "Calcul de visibilite impossible",
         "details": "Les heures utilisent le fuseau du site.",
-        "warning": "Nuages, lune, pollution lumineuse et obstacles ne sont pas inclus.",
+        "warning": "Nuages, pollution lumineuse artificielle, filtres et obstacles ne sont pas inclus. Influence lunaire estimee.",
         "mosaic_hint": "Le planificateur de mosaique calcule ses propres creneaux.",
         "summary": "Objets recommandes",
         "none": "Aucun creneau adapte pour cette nuit.",
     },
 }
+
+
+
+MOON_LABELS = {
+    "en": {
+        "title": "Moonlight assessment",
+        "illumination": "Moon illumination",
+        "phase": "Moon phase",
+        "separation": "Minimum separation",
+        "altitude": "Maximum Moon altitude",
+        "low": "Low moonlight impact",
+        "moderate": "Moderate moonlight impact",
+        "high": "High moonlight impact",
+        "below": "Moon below the horizon throughout this window",
+        "estimate": "Estimated maximum impact during the capture window.",
+        "error": "Moonlight assessment unavailable",
+        "new": "New Moon",
+        "waxing_crescent": "Waxing crescent",
+        "first_quarter": "First quarter",
+        "waxing_gibbous": "Waxing gibbous",
+        "full": "Full Moon",
+        "waning_gibbous": "Waning gibbous",
+        "last_quarter": "Last quarter",
+        "waning_crescent": "Waning crescent",
+    },
+
+    "nl": {
+        "title": "Beoordeling maanlicht",
+        "illumination": "Verlichting maan",
+        "phase": "Maanfase",
+        "separation": "Minimale hoekafstand",
+        "altitude": "Maximale maanhoogte",
+        "low": "Lage invloed maanlicht",
+        "moderate": "Matige invloed maanlicht",
+        "high": "Hoge invloed maanlicht",
+        "below": "De maan blijft dit volledige tijdslot onder de horizon",
+        "estimate": "Geschatte maximale invloed tijdens het opnametijdslot.",
+        "error": "Beoordeling maanlicht niet beschikbaar",
+        "new": "Nieuwe maan",
+        "waxing_crescent": "Wassende sikkel",
+        "first_quarter": "Eerste kwartier",
+        "waxing_gibbous": "Wassende maan",
+        "full": "Volle maan",
+        "waning_gibbous": "Afnemende maan",
+        "last_quarter": "Laatste kwartier",
+        "waning_crescent": "Afnemende sikkel",
+    },
+
+    "fr": {
+        "title": "Evaluation de la lumiere lunaire",
+        "illumination": "Illumination lunaire",
+        "phase": "Phase lunaire",
+        "separation": "Separation minimale",
+        "altitude": "Altitude lunaire maximale",
+        "low": "Faible influence lunaire",
+        "moderate": "Influence lunaire moderee",
+        "high": "Forte influence lunaire",
+        "below": "La Lune reste sous l'horizon pendant tout ce creneau",
+        "estimate": "Influence maximale estimee pendant le creneau.",
+        "error": "Evaluation lunaire indisponible",
+        "new": "Nouvelle Lune",
+        "waxing_crescent": "Premier croissant",
+        "first_quarter": "Premier quartier",
+        "waxing_gibbous": "Gibbeuse croissante",
+        "full": "Pleine Lune",
+        "waning_gibbous": "Gibbeuse decroissante",
+        "last_quarter": "Dernier quartier",
+        "waning_crescent": "Dernier croissant",
+    },
+}
+
+
+def evaluate_with_moon(
+    catalogue,
+    latitude,
+    longitude,
+    observing_date,
+    timezone_name,
+):
+
+    rows = evaluate_catalogue(
+        catalogue,
+        latitude,
+        longitude,
+        observing_date,
+        timezone_name,
+    )
+
+    for row in rows:
+
+        best = row.get("best")
+
+        row["moon"] = None
+        row["moon_error"] = False
+
+        if not best:
+            continue
+
+        entry = row["target"]
+
+        try:
+
+            row["moon"] = assess_window(
+                float(entry["ra"]),
+                float(entry["dec"]),
+                latitude,
+                longitude,
+                best["start"],
+                best["end"],
+            )
+
+        except (
+            ValueError,
+            TypeError,
+            OverflowError,
+        ):
+
+            # Never misrepresent an unavailable assessment
+            # as favourable Moon conditions.
+
+            row["moon_error"] = True
+
+    return rows
+
+
+def moon_phase_svg(phase_angle):
+
+    import math
+
+    # Schematic phase orientation, not the actual
+    # orientation of the Moon at the observation site.
+
+    angle = math.radians(
+        phase_angle % 360
+    )
+
+    waxing = phase_angle % 360 <= 180
+
+    radius = 25
+    rx = abs(math.cos(angle)) * radius
+
+    if waxing:
+
+        outer_sweep = 1
+
+        inner_sweep = (
+            0 if math.cos(angle) >= 0 else 1
+        )
+
+    else:
+
+        outer_sweep = 0
+
+        inner_sweep = (
+            1 if math.cos(angle) >= 0 else 0
+        )
+
+    path = (
+        f"M 30 5 "
+        f"A 25 25 0 0 {outer_sweep} 30 55 "
+        f"A {rx:.4f} 25 0 0 {inner_sweep} 30 5 Z"
+    )
+
+    if phase_angle % 360 < 0.01:
+
+        illuminated = ""
+
+    elif abs(
+        phase_angle % 360 - 180
+    ) < 0.01:
+
+        illuminated = (
+            '<circle cx="30" cy="30" r="25" '
+            'fill="#e2e7ee"/>'
+        )
+
+    else:
+
+        illuminated = (
+            f'<path d="{path}" '
+            'fill="#e2e7ee"/>'
+        )
+
+    return (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'viewBox="0 0 60 60" '
+        'width="44" height="44" '
+        'aria-hidden="true">'
+        '<circle cx="30" cy="30" r="25" '
+        'fill="#26364a" stroke="#60758a"/>'
+        + illuminated
+        + '</svg>'
+    )
+
+
+def render_moon_assessment(
+    result,
+    language,
+):
+
+    labels = MOON_LABELS.get(
+        language,
+        MOON_LABELS["en"],
+    )
+
+    data = result.get("moon")
+
+    if not data:
+
+        if result.get("moon_error"):
+
+            ui.label(
+                labels["error"]
+            ).classes("ads-moon-error")
+
+        return
+
+    impact = data["impact"]
+
+    with ui.element("div").classes(
+        f"ads-moon-assessment is-{impact}"
+    ):
+
+        ui.label(
+            labels["title"]
+        ).classes("ads-moon-title")
+
+        with ui.row().classes(
+            "ads-moon-phase-row w-full items-center"
+        ):
+
+            ui.html(
+                moon_phase_svg(
+                    data["phase_angle"]
+                ),
+                sanitize=False,
+            ).classes("ads-moon-icon")
+
+            with ui.column().classes(
+                "ads-moon-phase-info gap-1"
+            ):
+
+                ui.label(
+                    labels["illumination"]
+                ).classes("ads-moon-caption")
+
+                ui.label(
+                    f'{data["illumination"]:.0f}%'
+                ).classes("ads-moon-illumination")
+
+                ui.label(
+                    labels[data["phase"]]
+                ).classes("ads-moon-caption")
+
+        with ui.element("div").classes(
+            "ads-moon-metrics"
+        ):
+
+            ui.label(
+                labels["separation"]
+            ).classes("ads-moon-caption")
+
+            ui.label(
+                f'{data["min_separation"]:.0f} deg'
+            ).classes("ads-moon-value")
+
+            ui.label(
+                labels["altitude"]
+            ).classes("ads-moon-caption")
+
+            ui.label(
+                f'{data["max_altitude"]:.0f} deg'
+            ).classes("ads-moon-value")
+
+        icons = {
+            "low": "check_circle",
+            "moderate": "info",
+            "high": "warning",
+        }
+
+        with ui.row().classes(
+            "ads-moon-status w-full items-center gap-2"
+        ):
+
+            ui.icon(icons[impact])
+
+            ui.label(
+                labels[impact]
+            ).classes("ads-moon-status-text")
+
+        ui.label(
+            labels["estimate"]
+        ).classes("ads-moon-caption")
+
+        if not data["above_horizon"]:
+
+            ui.label(
+                labels["below"]
+            ).classes("ads-moon-caption")
 
 
 def build_observation_planner(
@@ -418,6 +719,11 @@ def build_observation_planner(
                                 else "color=warning"
                             )
 
+                            render_moon_assessment(
+                                result,
+                                language,
+                            )
+
                             with ui.column().classes(
                                 "w-full gap-2"
                             ):
@@ -488,7 +794,7 @@ def build_observation_planner(
             try:
 
                 rows = await run.cpu_bound(
-                    evaluate_catalogue,
+                    evaluate_with_moon,
                     TARGETS,
                     float(site.latitude),
                     float(site.longitude),

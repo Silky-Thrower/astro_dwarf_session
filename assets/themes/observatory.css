@@ -1177,3 +1177,27 @@ body.body--dark .ads-target-preview {
 body.body--dark .ads-target-sync-note.is-draft {
     background: rgba(241, 194, 115, .08);
 }
+
+
+/* Observatory moonlight assessment V1.5 */
+
+.ads-moon-assessment {
+    background: var(--astro-panel);
+}
+
+body.body--dark .ads-moon-assessment {
+    background: #101d2b;
+    border-color: #345069;
+}
+
+body.body--dark .ads-moon-assessment.is-low {
+    border-left: 2px solid #73db9a;
+}
+
+body.body--dark .ads-moon-assessment.is-moderate {
+    border-left: 2px solid #f1c273;
+}
+
+body.body--dark .ads-moon-assessment.is-high {
+    border-left: 2px solid #ff9a9e;
+}
