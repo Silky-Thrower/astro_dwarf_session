@@ -11,6 +11,15 @@ from collections.abc import Mapping
 from nicegui import ui
 
 from components.i18n import get_language
+from components.target_visibility import (
+    resolve_observation_context,
+    context_signature,
+    calculate_target_visibility,
+    choose_capture_window,
+    window_parameters,
+    format_window,
+)
+
 from components.target_thumbnails import (
     target_thumbnail,
     target_credit,
@@ -495,6 +504,267 @@ def navigation_context(
     return params
 
 
+
+RECALC_LABELS = {
+    "en": {
+        "title": "Updated observation window",
+        "full": "Full visibility",
+        "optimal": "Optimal capture",
+        "missing": "Select an observation site and date in the observation planner to calculate visibility.",
+        "unavailable": "No suitable observation window for this target and night.",
+        "limited": "Limited astronomical visibility",
+        "good": "Good astronomical visibility",
+        "none": "No low-impact Moonlight window",
+        "moon_error": "Moonlight assessment unavailable",
+        "context_changed": "Observation context changed. Review the recalculated window and click again.",
+        "expired": "The observation window has expired. Review the updated recommendation.",
+        "error": "Visibility could not be calculated.",
+        "manual": "Manual planning remains available without a calculated visibility window.",
+        "full_choice": "Full window",
+        "optimal_choice": "Optimal window",
+        "low": "Low Moonlight impact",
+        "moderate": "Moderate Moonlight impact",
+        "high": "High Moonlight impact",
+        "estimate": "Estimated visibility and Moonlight impact; not a weather forecast.",
+        "manual_only": "No calculated time window will be transferred.",
+    },
+
+    "nl": {
+        "title": "Herberekende opnameperiode",
+        "full": "Volledige zichtbaarheid",
+        "optimal": "Optimale opname",
+        "missing": "Selecteer een observatielocatie en datum in de observatieplanner om de zichtbaarheid te berekenen.",
+        "unavailable": "Geen geschikt tijdslot voor dit object en deze nacht.",
+        "limited": "Beperkte astronomische zichtbaarheid",
+        "good": "Goede astronomische zichtbaarheid",
+        "none": "Geen gunstig maanlichttijdslot",
+        "moon_error": "Maanlichtbeoordeling niet beschikbaar",
+        "context_changed": "Observatiegegevens gewijzigd. Controleer de nieuwe periode en klik opnieuw.",
+        "expired": "Het tijdslot is verstreken. Controleer de nieuwe aanbeveling.",
+        "error": "Zichtbaarheid kon niet worden berekend.",
+        "manual": "Handmatige planning blijft mogelijk zonder berekend zichtbaarheidstijdslot.",
+        "full_choice": "Volledig tijdslot",
+        "optimal_choice": "Optimaal tijdslot",
+        "low": "Lage invloed maanlicht",
+        "moderate": "Matige invloed maanlicht",
+        "high": "Hoge invloed maanlicht",
+        "estimate": "Geschatte zichtbaarheid en maanlichtinvloed; geen weersvoorspelling.",
+        "manual_only": "Er wordt geen berekend tijdslot overgenomen.",
+    },
+
+    "fr": {
+        "title": "Creneau d'observation recalcule",
+        "full": "Visibilite complete",
+        "optimal": "Capture optimale",
+        "missing": "Selectionnez un site et une date dans le planificateur d'observation.",
+        "unavailable": "Aucun creneau adapte pour cet objet et cette nuit.",
+        "limited": "Visibilite astronomique limitee",
+        "good": "Bonne visibilite astronomique",
+        "none": "Aucun creneau a faible influence lunaire",
+        "moon_error": "Evaluation lunaire indisponible",
+        "context_changed": "Contexte modifie. Verifiez le nouveau creneau et cliquez de nouveau.",
+        "expired": "Le creneau est expire. Verifiez la nouvelle recommandation.",
+        "error": "Calcul de visibilite impossible.",
+        "manual": "La planification manuelle reste disponible.",
+        "full_choice": "Creneau complet",
+        "optimal_choice": "Creneau optimal",
+        "low": "Faible influence lunaire",
+        "moderate": "Influence lunaire moderee",
+        "high": "Forte influence lunaire",
+        "estimate": "Estimation astronomique, sans prevision meteorologique.",
+        "manual_only": "Aucun creneau calcule ne sera transfere.",
+    },
+}
+
+
+def render_recalculated_visibility(
+    result,
+    context,
+    language,
+    on_choice,
+):
+
+    labels = RECALC_LABELS.get(
+        language,
+        RECALC_LABELS["en"],
+    )
+
+    with ui.element("div").classes(
+        "ads-recalc-panel w-full"
+    ):
+
+        ui.label(
+            labels["title"]
+        ).classes("ads-recalc-title")
+
+        status = result["status"]
+
+        if status == "missing_context":
+
+            ui.label(
+                labels["missing"]
+            ).classes("ads-recalc-caption")
+
+            return
+
+        if status == "error":
+
+            ui.label(
+                labels["error"]
+            ).classes(
+                "ads-recalc-status is-unavailable"
+            )
+
+            return
+
+        ui.label(
+            context["site"]
+            + " | "
+            + context["date"].strftime("%d/%m/%Y")
+        ).classes("ads-recalc-caption")
+
+        if not result.get("full"):
+
+            ui.label(
+                labels["unavailable"]
+            ).classes(
+                "ads-recalc-status is-unavailable"
+            )
+
+            ui.label(
+                labels["manual"]
+            ).classes("ads-recalc-caption")
+
+            return
+
+        ui.label(
+            labels.get(status, status)
+        ).classes(
+            f"ads-recalc-status is-{status}"
+        )
+
+        full = result["full"]
+        optimal = result.get("optimal")
+
+        with ui.element("div").classes(
+            "ads-recalc-window-grid"
+        ):
+
+            with ui.column().classes(
+                "ads-recalc-window-cell"
+            ):
+
+                ui.label(
+                    labels["full"]
+                ).classes("ads-recalc-caption")
+
+                formatted = format_window(
+                    full,
+                    context["timezone"],
+                )
+
+                ui.label(
+                    formatted["duration"]
+                ).classes("ads-recalc-duration")
+
+                ui.label(
+                    formatted["time"]
+                ).classes("ads-recalc-caption")
+
+            with ui.column().classes(
+                "ads-recalc-window-cell"
+            ):
+
+                ui.label(
+                    labels["optimal"]
+                ).classes("ads-recalc-caption")
+
+                if optimal:
+
+                    formatted = format_window(
+                        optimal,
+                        context["timezone"],
+                    )
+
+                    ui.label(
+                        formatted["duration"]
+                    ).classes(
+                        "ads-recalc-duration is-optimal"
+                    )
+
+                    ui.label(
+                        formatted["time"]
+                    ).classes("ads-recalc-caption")
+
+                else:
+
+                    ui.label(
+                        labels["none"]
+                        if result["moon_available"]
+                        else labels["moon_error"]
+                    ).classes("ads-recalc-caption")
+
+        if result.get("moon_impact"):
+
+            impact = result["moon_impact"]
+
+            ui.label(
+                labels[impact]
+            ).classes(
+                f"ads-recalc-impact is-{impact}"
+            )
+
+        different = bool(
+            optimal
+            and (
+                optimal["start"] != full["start"]
+                or optimal["end"] != full["end"]
+            )
+        )
+
+        if different:
+
+            choices = {
+                "optimal": labels["optimal_choice"],
+                "full": labels["full_choice"],
+            }
+
+            window_radio = ui.radio(
+                choices,
+                value="optimal",
+            ).props("dense").classes(
+                "ads-recalc-choice"
+            )
+
+            on_choice("optimal")
+
+            window_radio.on_value_change(
+                lambda event: on_choice(event.value)
+            )
+
+        else:
+
+            on_choice("full")
+
+        with ui.expansion(
+            labels["estimate"],
+            icon="info_outline",
+            value=False,
+        ).classes("ads-recalc-details w-full"):
+
+            ui.label(
+                f'RA/Dec visibility threshold: 25 deg'
+            ).classes("ads-recalc-caption")
+
+            ui.label(
+                'Astronomical darkness: Sun <= -18 deg'
+            ).classes("ads-recalc-caption")
+
+            ui.label(
+                'Sampling interval: 5 minutes'
+            ).classes("ads-recalc-caption")
+
+
 def build_target_selector(
     *,
     dwarf_uid: str = "",
@@ -536,6 +806,19 @@ def build_target_selector(
     initial_dec = loaded["dec"] if loaded else None
 
     restoring = False
+
+    recalculation = {
+        "query": dict(query),
+        "context": None,
+        "result": None,
+        "key": None,
+        "preference": "optimal",
+    }
+
+    recalc_labels = RECALC_LABELS.get(
+        language,
+        RECALC_LABELS["en"],
+    )
 
     with ui.card().classes(
         "ads-target-selector ads-target-sync w-full"
@@ -621,6 +904,90 @@ def build_target_selector(
                 "ads-target-selector-help"
             )
 
+        recalc_panel = ui.column().classes(
+            "ads-recalc-container w-full gap-1"
+        )
+
+        def set_recalc_preference(value):
+
+            if value in ("optimal", "full"):
+                recalculation["preference"] = value
+
+        def recalc_key(
+            target_name,
+            coordinates,
+            context,
+        ):
+
+            return (
+                str(target_name),
+                tuple(coordinates),
+                context_signature(context),
+            )
+
+        def refresh_visibility(
+            target_name,
+            coordinates,
+            effective_query=None,
+        ):
+
+            if effective_query is not None:
+
+                recalculation["query"] = dict(
+                    effective_query
+                )
+
+            recalc_panel.clear()
+
+            recalculation["context"] = None
+            recalculation["result"] = None
+            recalculation["key"] = None
+            recalculation["preference"] = "optimal"
+
+            if coordinates is None or not target_name:
+                return
+
+            context = resolve_observation_context(
+                recalculation["query"]
+            )
+
+            key = recalc_key(
+                target_name,
+                coordinates,
+                context,
+            )
+
+            try:
+
+                result = calculate_target_visibility(
+                    target_name,
+                    coordinates[0],
+                    coordinates[1],
+                    context,
+                )
+
+            except Exception:
+
+                result = {
+                    "status": "error",
+                    "full": None,
+                    "optimal": None,
+                    "moon_available": False,
+                }
+
+            recalculation["context"] = context
+            recalculation["result"] = result
+            recalculation["key"] = key
+
+            with recalc_panel:
+
+                render_recalculated_visibility(
+                    result,
+                    context,
+                    language,
+                    set_recalc_preference,
+                )
+
         def selected_catalogue_id():
 
             key = object_select.value
@@ -655,6 +1022,10 @@ def build_target_selector(
             key = selected_catalogue_id()
 
             preview.clear()
+            recalc_panel.clear()
+
+            recalculation["result"] = None
+            recalculation["key"] = None
 
             if coordinates is None or not target_name:
                 return
@@ -809,6 +1180,16 @@ def build_target_selector(
                             if preserve else "is-draft"
                         )
                     )
+
+            # Keep the existing loaded time window intact.
+            # A newly selected target gets its own calculation.
+
+            if not unchanged:
+
+                refresh_visibility(
+                    target_name,
+                    coordinates,
+                )
 
         def update_target(event):
 
@@ -1075,13 +1456,129 @@ def build_target_selector(
                 # A start after midnight may belong to the
                 # preceding evening's observation night.
 
-                if not effective_query.get("date"):
+                # If the start instant was edited, derive
+                # the observation-night date in the saved
+                # site's timezone.
+
+                if (
+                    not effective_query.get("date")
+                    or not same_instant(
+                        query.get("start"),
+                        live.get("start"),
+                    )
+                ):
+
                     effective_query["date"] = live.get("date")
+
+                    try:
+
+                        from zoneinfo import ZoneInfo
+                        from datetime import timedelta
+
+                        live_context = resolve_observation_context(
+                            effective_query
+                        )
+
+                        if live_context and live.get("start"):
+
+                            local_start = datetime.fromisoformat(
+                                live["start"].replace(
+                                    "Z", "+00:00"
+                                )
+                            ).astimezone(
+                                ZoneInfo(
+                                    live_context["timezone"]
+                                )
+                            )
+
+                            observation_day = local_start.date()
+
+                            if local_start.hour < 12:
+
+                                observation_day -= timedelta(
+                                    days=1
+                                )
+
+                            effective_query["date"] = (
+                                observation_day.isoformat()
+                            )
+
+                    except (TypeError, ValueError, KeyError):
+                        pass
 
             params = navigation_context(
                 effective_query,
                 preserve_window=preserve_window,
             )
+
+            if not preserve_window:
+
+                context = resolve_observation_context(
+                    effective_query
+                )
+
+                expected_key = recalc_key(
+                    target_name,
+                    coordinates,
+                    context,
+                )
+
+                # Never use a preview calculated for a different
+                # site, date or target.
+
+                if recalculation["key"] != expected_key:
+
+                    refresh_visibility(
+                        target_name,
+                        coordinates,
+                        effective_query,
+                    )
+
+                    if context is not None:
+
+                        ui.notify(
+                            recalc_labels["context_changed"],
+                            type="info",
+                        )
+
+                        return
+
+                result = recalculation["result"] or {}
+
+                chosen = choose_capture_window(
+                    result,
+                    recalculation["preference"],
+                )
+
+                if chosen:
+
+                    new_window = window_parameters(
+                        chosen
+                    )
+
+                    if not new_window:
+
+                        refresh_visibility(
+                            target_name,
+                            coordinates,
+                            effective_query,
+                        )
+
+                        ui.notify(
+                            recalc_labels["expired"],
+                            type="warning",
+                        )
+
+                        return
+
+                    params.update(new_window)
+
+                else:
+
+                    ui.notify(
+                        recalc_labels["manual_only"],
+                        type="warning",
+                    )
 
             params.update({
                 "name": target_name,
@@ -1100,6 +1597,7 @@ def build_target_selector(
 
             if (
                 not preserve_window
+                and "start" not in params
                 and (
                     query.get("start")
                     or query.get("end")

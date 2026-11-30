@@ -2121,3 +2121,127 @@ body.body--dark .ads-compact-impact.is-high {
         transition: none;
     }
 }
+
+
+/* Target visibility recalculation V1.7 */
+
+.ads-recalc-container {
+    width: 100%;
+    min-width: 0;
+}
+
+.ads-recalc-container:empty {
+    display: none;
+}
+
+.ads-recalc-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    gap: 7px;
+    padding: 12px;
+    border: 1px solid var(--astro-border);
+    border-radius: 9px;
+    background: var(--astro-panel);
+}
+
+.ads-recalc-title {
+    font-weight: 600;
+    font-size: .95rem;
+    color: var(--astro-text);
+}
+
+.ads-recalc-caption {
+    color: var(--astro-muted);
+    font-size: .76rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.ads-recalc-window-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 12px;
+    min-width: 0;
+}
+
+.ads-recalc-window-cell {
+    gap: 3px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ads-recalc-duration {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: var(--astro-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-recalc-status,
+.ads-recalc-impact {
+    font-size: .82rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.ads-recalc-status.is-good,
+.ads-recalc-impact.is-low,
+.ads-recalc-duration.is-optimal {
+    color: #188148;
+}
+
+.ads-recalc-status.is-limited,
+.ads-recalc-impact.is-moderate {
+    color: #956114;
+}
+
+.ads-recalc-status.is-unavailable,
+.ads-recalc-impact.is-high {
+    color: #ae3134;
+}
+
+body.body--dark .ads-recalc-status.is-good,
+body.body--dark .ads-recalc-impact.is-low,
+body.body--dark .ads-recalc-duration.is-optimal {
+    color: #73db9a;
+}
+
+body.body--dark .ads-recalc-status.is-limited,
+body.body--dark .ads-recalc-impact.is-moderate {
+    color: #f1c273;
+}
+
+body.body--dark .ads-recalc-status.is-unavailable,
+body.body--dark .ads-recalc-impact.is-high {
+    color: #ff9a9e;
+}
+
+.ads-recalc-choice {
+    width: 100%;
+    font-size: .82rem;
+}
+
+.ads-recalc-choice .q-radio {
+    min-height: 28px;
+}
+
+.ads-recalc-details {
+    border-top: 1px solid var(--astro-border);
+}
+
+.ads-recalc-details .q-item {
+    min-height: 32px;
+    font-size: .75rem;
+    padding: 6px;
+}
+
+@container target-sync (max-width: 300px) {
+
+    .ads-recalc-window-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1308,3 +1308,21 @@ body.body--dark .ads-compact-object .ads-compact-details {
 body.body--dark .ads-compact-object .ads-compact-details .q-item {
     color: #a8d1ef;
 }
+
+
+/* Observatory target visibility recalculation V1.7 */
+
+.ads-recalc-panel {
+    border-left: 3px solid #37799d;
+    background: #ffffff;
+}
+
+body.body--dark .ads-recalc-panel {
+    background: #192c40;
+    border: 1px solid #46637d;
+    border-left: 3px solid #64d9f8;
+}
+
+body.body--dark .ads-recalc-details .q-item {
+    color: #a8d1ef;
+}
