@@ -1675,3 +1675,449 @@ body.body--dark .ads-moon-assessment.is-high .ads-moon-status,
 body.body--dark .ads-moon-error {
     color: #ff9a9e;
 }
+
+
+/* Optimal capture window V1.6 */
+
+.ads-optimal-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 12px;
+    gap: 7px;
+    border: 1px solid var(--astro-border);
+    border-radius: 8px;
+}
+
+.ads-optimal-title {
+    font-size: .9rem;
+    font-weight: 600;
+    color: var(--astro-text);
+}
+
+.ads-optimal-timeline {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.ads-optimal-timeline svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.ads-optimal-time-axis {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 2px;
+    font-size: .67rem;
+    color: var(--astro-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-optimal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 12px;
+}
+
+.ads-optimal-legend-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    color: var(--astro-muted);
+    font-size: .7rem;
+}
+
+.ads-optimal-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    border-radius: 2px;
+}
+
+.ads-optimal-swatch.is-low {
+    background: #31835b;
+}
+
+.ads-optimal-swatch.is-moderate {
+    background: #a77b36;
+}
+
+.ads-optimal-swatch.is-high {
+    background: #ad444b;
+}
+
+.ads-optimal-status {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 7px;
+    width: 100%;
+    min-width: 0;
+    font-size: .82rem;
+    font-weight: 600;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ads-optimal-status .q-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.ads-optimal-status.is-available {
+    color: #188148;
+}
+
+.ads-optimal-status.is-unavailable {
+    color: #956114;
+}
+
+.ads-optimal-date {
+    color: var(--astro-text);
+    font-size: .85rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.ads-optimal-duration {
+    color: #188148;
+    font-weight: 600;
+    font-size: 1.15rem;
+}
+
+.ads-optimal-caption {
+    color: var(--astro-muted);
+    font-size: .74rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+.ads-optimal-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    gap: 7px;
+    margin-top: 3px;
+}
+
+.ads-optimal-action.q-btn {
+    color: #188148;
+    min-height: 40px;
+}
+
+.ads-optimal-action .block {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+body.body--dark .ads-optimal-status.is-available,
+body.body--dark .ads-optimal-duration,
+body.body--dark .ads-optimal-action.q-btn {
+    color: #73db9a;
+}
+
+body.body--dark .ads-optimal-status.is-unavailable {
+    color: #f1c273;
+}
+
+@container smart-planner (max-width: 300px) {
+
+    .ads-optimal-time-axis {
+        font-size: .58rem;
+    }
+}
+
+
+/* Compact recommendation cards V1.6.1 */
+
+.ads-compact-object {
+    gap: 9px;
+    container-type: inline-size;
+    container-name: compact-object;
+}
+
+.ads-compact-object .ads-smart-object-header {
+    grid-template-columns: 128px minmax(0, 1fr);
+    gap: 12px;
+}
+
+.ads-compact-object .ads-smart-thumbnail-frame {
+    width: 128px;
+    height: 96px;
+}
+
+.ads-compact-object .ads-smart-object-identity {
+    gap: 4px;
+}
+
+.ads-compact-impact {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+    font-size: .78rem;
+    line-height: 1.3;
+}
+
+.ads-compact-impact .q-icon {
+    flex-shrink: 0;
+}
+
+.ads-compact-impact.is-low,
+.ads-compact-duration.is-optimal,
+.ads-compact-full-optimal {
+    color: #188148;
+}
+
+.ads-compact-impact.is-moderate,
+.ads-compact-no-optimal {
+    color: #956114;
+}
+
+.ads-compact-impact.is-high {
+    color: #ae3134;
+}
+
+body.body--dark .ads-compact-impact.is-low,
+body.body--dark .ads-compact-duration.is-optimal,
+body.body--dark .ads-compact-full-optimal {
+    color: #73db9a;
+}
+
+body.body--dark .ads-compact-impact.is-moderate,
+body.body--dark .ads-compact-no-optimal {
+    color: #f1c273;
+}
+
+body.body--dark .ads-compact-impact.is-high {
+    color: #ff9a9e;
+}
+
+.ads-compact-window-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+}
+
+.ads-compact-window-cell {
+    gap: 3px;
+    min-width: 0;
+    width: 100%;
+}
+
+.ads-compact-caption {
+    font-size: .75rem;
+    color: var(--astro-muted);
+    overflow-wrap: anywhere;
+}
+
+.ads-compact-duration {
+    color: var(--astro-text);
+    font-size: 1.2rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-compact-window-time,
+.ads-compact-selected-time {
+    color: var(--astro-muted);
+    font-size: .72rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-compact-no-optimal,
+.ads-compact-full-optimal {
+    font-size: .78rem;
+    font-weight: 500;
+}
+
+.ads-compact-timeline {
+    width: 100%;
+    min-width: 0;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.ads-compact-timeline svg {
+    display: block;
+    width: 100%;
+    height: 12px;
+}
+
+.ads-compact-time-axis {
+    justify-content: space-between;
+    color: var(--astro-muted);
+    font-size: .68rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.ads-compact-legend {
+    gap: 5px 10px;
+    flex-wrap: wrap;
+}
+
+.ads-compact-details {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--astro-border);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.ads-compact-details .q-item {
+    min-height: 36px;
+    padding: 7px 10px;
+    font-size: .82rem;
+}
+
+.ads-compact-details-content {
+    padding: 10px;
+    gap: 7px;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ads-compact-action-area {
+    margin-top: auto;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ads-compact-window-choice {
+    width: 100%;
+    font-size: .82rem;
+}
+
+.ads-compact-window-choice .q-radio {
+    min-height: 28px;
+}
+
+.ads-compact-action-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+}
+
+.ads-compact-action-grid .q-btn {
+    min-width: 0;
+    min-height: 40px;
+}
+
+.ads-compact-action-grid .q-btn__content {
+    gap: 4px;
+}
+
+.ads-compact-action-grid .block {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+@container compact-object (max-width: 340px) {
+
+    .ads-compact-object .ads-smart-object-header {
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .ads-compact-object .ads-smart-thumbnail-frame {
+        width: 96px;
+        height: 72px;
+    }
+
+    .ads-compact-duration {
+        font-size: 1.05rem;
+    }
+
+    .ads-compact-action-grid {
+        gap: 5px;
+    }
+
+    .ads-compact-action-grid .q-btn {
+        font-size: .72rem;
+    }
+}
+
+@container compact-object (max-width: 240px) {
+
+    .ads-compact-action-grid,
+    .ads-compact-window-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Recommendation card boundaries V1.6.2 */
+
+.ads-page .ads-smart-results-grid {
+    gap: 16px;
+    align-items: stretch;
+}
+
+.ads-page .ads-smart-results-grid > .ads-compact-object {
+    border: 1px solid var(--astro-border) !important;
+    border-radius: 12px !important;
+    background: var(--astro-panel);
+    box-sizing: border-box;
+    padding: 14px;
+    overflow: hidden;
+
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, .06);
+
+    transition:
+        border-color .18s ease,
+        box-shadow .18s ease;
+}
+
+.ads-page .ads-smart-results-grid > .ads-compact-object:hover {
+    box-shadow:
+        0 3px 10px rgba(0, 0, 0, .10);
+}
+
+/* Keep every Moonlight timeline aligned with its time axis. */
+
+.ads-compact-object .ads-compact-timeline {
+    display: block;
+    width: 100% !important;
+    min-width: 0;
+    height: 12px;
+    overflow: hidden;
+}
+
+.ads-compact-object .ads-compact-timeline svg {
+    display: block;
+    width: 100% !important;
+    height: 12px !important;
+    max-width: none !important;
+}
+
+/* Mobile spacing */
+
+@container smart-planner (max-width: 560px) {
+
+    .ads-page .ads-smart-results-grid {
+        gap: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ads-page .ads-smart-results-grid > .ads-compact-object {
+        transition: none;
+    }
+}

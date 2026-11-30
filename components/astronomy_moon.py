@@ -252,6 +252,135 @@ def classify_impact(score):
     return "low"
 
 
+
+OPTIMAL_MINUTES = 30
+
+
+def build_moon_timeline(samples):
+    """Build consecutive intervals from existing Moon samples.
+
+    Each interval receives the worst estimated impact of
+    its two endpoints. Adjacent intervals with identical
+    classifications are merged.
+    """
+
+    if len(samples) < 2:
+        return []
+
+    segments = []
+
+    for first, last in zip(samples, samples[1:]):
+
+        start = first["time"]
+        end = last["time"]
+
+        if end <= start:
+            raise ValueError("Moon samples must be chronological")
+
+        score = max(
+            first["score"],
+            last["score"],
+        )
+
+        impact = classify_impact(score)
+
+        if (
+            segments
+            and segments[-1]["impact"] == impact
+            and segments[-1]["end"] == start
+        ):
+
+            segment = segments[-1]
+
+            segment["end"] = end
+
+            segment["max_score"] = max(
+                segment["max_score"],
+                score,
+            )
+
+        else:
+
+            segments.append({
+                "start": start,
+                "end": end,
+                "impact": impact,
+                "max_score": score,
+            })
+
+    for segment in segments:
+
+        segment["minutes"] = int(
+            (
+                segment["end"]
+                - segment["start"]
+            ).total_seconds() // 60
+        )
+
+    return segments
+
+
+def find_optimal_window(
+    segments,
+    samples,
+    minimum_minutes=OPTIMAL_MINUTES,
+):
+    """Return the longest qualifying low-impact interval.
+
+    A moderate or high-impact interval is never relabelled
+    as optimal merely because it is the least bad option.
+    """
+
+    if minimum_minutes <= 0:
+        raise ValueError("Invalid minimum duration")
+
+    candidates = [
+        segment
+        for segment in segments
+        if segment["impact"] == "low"
+        and segment["minutes"] >= minimum_minutes
+    ]
+
+    if not candidates:
+        return None
+
+    best = max(
+        candidates,
+        key=lambda segment: (
+            segment["minutes"],
+            -segment["max_score"],
+        ),
+    )
+
+    selected = [
+        sample
+        for sample in samples
+        if best["start"]
+        <= sample["time"]
+        <= best["end"]
+    ]
+
+    if not selected:
+        return None
+
+    worst_score = max(
+        sample["score"]
+        for sample in selected
+    )
+
+    return {
+        "start": best["start"],
+        "end": best["end"],
+        "minutes": best["minutes"],
+        "impact": "low",
+        "max_score": worst_score,
+        "moon_free": all(
+            sample["altitude"] <= 0
+            for sample in selected
+        ),
+    }
+
+
 def assess_window(
     target_ra,
     target_dec,
@@ -334,6 +463,13 @@ def assess_window(
             "score": score,
         })
 
+    timeline = build_moon_timeline(samples)
+
+    optimal = find_optimal_window(
+        timeline,
+        samples,
+    )
+
     worst = max(
         samples,
         key=lambda sample: sample["score"],
@@ -383,4 +519,8 @@ def assess_window(
         ),
         "sample_count": len(samples),
         "worst_time": worst["time"],
+        "timeline": timeline,
+        "optimal": optimal,
+        "window_start": start,
+        "window_end": end,
     }

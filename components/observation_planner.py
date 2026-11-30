@@ -400,6 +400,1011 @@ def render_moon_assessment(
             ).classes("ads-moon-caption")
 
 
+
+OPTIMAL_LABELS = {
+    "en": {
+        "timeline": "Moonlight timeline",
+        "low": "Low",
+        "moderate": "Moderate",
+        "high": "High",
+        "optimal": "Optimal capture window",
+        "available": "Available with low moonlight impact",
+        "full": "The full visibility window is optimal for moonlight.",
+        "none": "No continuous low-impact window of at least 30 minutes.",
+        "regular": "Plan optimal capture",
+        "mosaic": "Plan optimal mosaic",
+        "moon_free": "Moon below the horizon at all sampled times.",
+        "estimate": "Based on five-minute samples and estimated lunar impact.",
+        "full_regular": "Plan regular capture - full window",
+        "full_mosaic": "Plan mosaic - full window",
+    },
+
+    "nl": {
+        "timeline": "Tijdlijn maanlicht",
+        "low": "Laag",
+        "moderate": "Matig",
+        "high": "Hoog",
+        "optimal": "Optimale opnameperiode",
+        "available": "Beschikbaar met lage invloed van maanlicht",
+        "full": "Het volledige zichtbaarheidstijdslot is gunstig qua maanlicht.",
+        "none": "Geen aaneengesloten periode van minstens 30 minuten met lage invloed.",
+        "regular": "Optimale opname plannen",
+        "mosaic": "Optimaal mozaiek plannen",
+        "moon_free": "De maan staat op alle meetmomenten onder de horizon.",
+        "estimate": "Gebaseerd op vijfminutenmetingen en geschatte invloed van maanlicht.",
+        "full_regular": "Gewone opname - volledig tijdslot",
+        "full_mosaic": "Mozaiek - volledig tijdslot",
+    },
+
+    "fr": {
+        "timeline": "Chronologie lunaire",
+        "low": "Faible",
+        "moderate": "Moderee",
+        "high": "Forte",
+        "optimal": "Creneau de capture optimal",
+        "available": "Disponible avec une faible influence lunaire",
+        "full": "Tout le creneau de visibilite est favorable.",
+        "none": "Aucun creneau continu de 30 minutes avec une faible influence.",
+        "regular": "Planifier la capture optimale",
+        "mosaic": "Planifier la mosaique optimale",
+        "moon_free": "La Lune est sous l'horizon a chaque mesure.",
+        "estimate": "Estimation basee sur des mesures toutes les cinq minutes.",
+        "full_regular": "Capture normale - creneau complet",
+        "full_mosaic": "Mosaique - creneau complet",
+    },
+}
+
+
+def optimal_duration(minutes):
+
+    hours, minutes = divmod(
+        int(minutes),
+        60,
+    )
+
+    if hours:
+        return f"{hours}h {minutes:02d}m"
+
+    return f"{minutes}m"
+
+
+def optimal_timestamp(moment, zone):
+
+    return moment.astimezone(zone).strftime(
+        "%d/%m/%Y %H:%M %Z"
+    )
+
+
+def make_optimal_result(result):
+    """Create an independent navigation result.
+
+    Never overwrite the original visibility window.
+    """
+
+    moon = result.get("moon") or {}
+    optimal = moon.get("optimal")
+
+    if not optimal:
+        return None
+
+    original = result.get("best")
+
+    if not original:
+        return None
+
+    if not (
+        original["start"]
+        <= optimal["start"]
+        < optimal["end"]
+        <= original["end"]
+    ):
+        raise ValueError(
+            "Optimal window outside visibility window"
+        )
+
+    return {
+        **result,
+        "best": {
+            "start": optimal["start"],
+            "end": optimal["end"],
+            "minutes": optimal["minutes"],
+        },
+    }
+
+
+def render_moon_timeline(
+    data,
+    labels,
+    zone,
+):
+
+    segments = data.get("timeline") or []
+
+    if not segments:
+        return
+
+    start = data["window_start"]
+    end = data["window_end"]
+
+    total_seconds = (
+        end - start
+    ).total_seconds()
+
+    if total_seconds <= 0:
+        return
+
+    colors = {
+        "low": "#31835b",
+        "moderate": "#a77b36",
+        "high": "#ad444b",
+    }
+
+    width = 320
+    parts = []
+
+    # SVG coordinates and colors come only from validated
+    # calculation results, not from user-provided HTML.
+
+    for segment in segments:
+
+        left = (
+            segment["start"] - start
+        ).total_seconds() / total_seconds * width
+
+        right = (
+            segment["end"] - start
+        ).total_seconds() / total_seconds * width
+
+        left = max(0.0, min(width, left))
+        right = max(left, min(width, right))
+
+        color = colors[
+            segment["impact"]
+        ]
+
+        parts.append(
+            f'<rect x="{left:.3f}" y="5" '
+            f'width="{right-left:.3f}" height="18" '
+            f'fill="{color}"/>'
+        )
+
+    optimal = data.get("optimal")
+
+    if optimal:
+
+        left = (
+            optimal["start"] - start
+        ).total_seconds() / total_seconds * width
+
+        right = (
+            optimal["end"] - start
+        ).total_seconds() / total_seconds * width
+
+        parts.append(
+            f'<rect x="{left+1:.3f}" y="2" '
+            f'width="{max(0,right-left-2):.3f}" '
+            'height="24" rx="3" fill="none" '
+            'stroke="#91e8b5" stroke-width="2"/>'
+        )
+
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'viewBox="0 0 320 28" '
+        'role="img" aria-label="Moonlight timeline">'
+        '<rect x="0" y="5" width="320" height="18" '
+        'fill="#34475a"/>'
+        + "".join(parts)
+        + '</svg>'
+    )
+
+    ui.label(
+        labels["timeline"]
+    ).classes("ads-optimal-title")
+
+    ui.html(
+        svg,
+        sanitize=False,
+    ).classes("ads-optimal-timeline w-full")
+
+    with ui.element("div").classes(
+        "ads-optimal-time-axis"
+    ):
+
+        for fraction in (
+            0,
+            0.25,
+            0.5,
+            0.75,
+            1,
+        ):
+
+            moment = (
+                start
+                + (end - start) * fraction
+            )
+
+            ui.label(
+                moment.astimezone(zone).strftime(
+                    "%H:%M"
+                )
+            )
+
+    with ui.row().classes(
+        "ads-optimal-legend w-full"
+    ):
+
+        for impact in (
+            "low",
+            "moderate",
+            "high",
+        ):
+
+            with ui.row().classes(
+                "ads-optimal-legend-item"
+            ):
+
+                ui.element("span").classes(
+                    f"ads-optimal-swatch is-{impact}"
+                )
+
+                ui.label(
+                    labels[impact]
+                )
+
+
+def render_optimal_window(
+    result,
+    language,
+    zone,
+    navigate,
+):
+
+    data = result.get("moon")
+
+    if not data:
+        return
+
+    labels = OPTIMAL_LABELS.get(
+        language,
+        OPTIMAL_LABELS["en"],
+    )
+
+    optimal = data.get("optimal")
+
+    with ui.element("div").classes(
+        "ads-optimal-window w-full"
+    ):
+
+        render_moon_timeline(
+            data,
+            labels,
+            zone,
+        )
+
+        ui.separator()
+
+        if not optimal:
+
+            with ui.row().classes(
+                "ads-optimal-status is-unavailable"
+            ):
+
+                ui.icon("info")
+
+                ui.label(
+                    labels["none"]
+                )
+
+            return
+
+        optimized_result = make_optimal_result(
+            result
+        )
+
+        with ui.row().classes(
+            "ads-optimal-status is-available"
+        ):
+
+            ui.icon("check_circle")
+
+            ui.label(
+                labels["optimal"]
+            )
+
+        ui.label(
+            optimal_timestamp(
+                optimal["start"],
+                zone,
+            )
+        ).classes("ads-optimal-date")
+
+        ui.label(
+            optimal_timestamp(
+                optimal["end"],
+                zone,
+            )
+        ).classes("ads-optimal-date")
+
+        ui.label(
+            optimal_duration(
+                optimal["minutes"]
+            )
+        ).classes("ads-optimal-duration")
+
+        ui.label(
+            labels["available"]
+        ).classes("ads-optimal-caption")
+
+        if optimal["moon_free"]:
+
+            ui.label(
+                labels["moon_free"]
+            ).classes("ads-optimal-caption")
+
+        full_window = (
+            optimal["start"]
+            == result["best"]["start"]
+            and optimal["end"]
+            == result["best"]["end"]
+        )
+
+        if full_window:
+
+            ui.label(
+                labels["full"]
+            ).classes(
+                "ads-optimal-status is-available"
+            )
+
+        else:
+
+            # Only show additional action buttons when
+            # the optimized window actually differs.
+
+            with ui.element("div").classes(
+                "ads-optimal-actions"
+            ):
+
+                ui.button(
+                    labels["regular"],
+                    icon="center_focus_strong",
+                    on_click=lambda:
+                        navigate(
+                            "/plan-target",
+                            optimized_result,
+                        ),
+                ).props(
+                    "outline no-caps"
+                ).classes(
+                    "ads-optimal-action w-full"
+                )
+
+                ui.button(
+                    labels["mosaic"],
+                    icon="grid_view",
+                    on_click=lambda:
+                        navigate(
+                            "/mosaic-planner",
+                            optimized_result,
+                        ),
+                ).props(
+                    "outline no-caps"
+                ).classes(
+                    "ads-optimal-action w-full"
+                )
+
+        ui.label(
+            labels["estimate"]
+        ).classes("ads-optimal-caption")
+
+
+
+COMPACT_LABELS = {
+    "en": {
+        "full": "Full visibility",
+        "optimal": "Optimal capture",
+        "details": "Astronomical details",
+        "window": "Capture window",
+        "full_choice": "Full window",
+        "optimal_choice": "Optimal window",
+        "regular": "Regular capture",
+        "mosaic": "Mosaic",
+        "altitude": "Maximum object altitude",
+        "reference": "Reference image",
+        "credits": "Image credits",
+        "none": "No low-impact window",
+        "unknown": "Not assessed",
+        "full_optimal": "Full window is optimal for moonlight",
+        "selected": "Selected capture window",
+        "estimate": "Moonlight impact is an estimate.",
+    },
+    "nl": {
+        "full": "Volledig zichtbaar",
+        "optimal": "Optimale opname",
+        "details": "Astronomische details",
+        "window": "Opnameperiode",
+        "full_choice": "Volledig tijdslot",
+        "optimal_choice": "Optimaal tijdslot",
+        "regular": "Gewone opname",
+        "mosaic": "Mozaiek",
+        "altitude": "Maximale objecthoogte",
+        "reference": "Referentiebeeld",
+        "credits": "Bronvermelding afbeelding",
+        "none": "Geen gunstig tijdslot",
+        "unknown": "Niet beoordeeld",
+        "full_optimal": "Volledig tijdslot gunstig qua maanlicht",
+        "selected": "Geselecteerde opnameperiode",
+        "estimate": "De invloed van maanlicht is een schatting.",
+    },
+    "fr": {
+        "full": "Visibilite complete",
+        "optimal": "Capture optimale",
+        "details": "Details astronomiques",
+        "window": "Creneau de capture",
+        "full_choice": "Creneau complet",
+        "optimal_choice": "Creneau optimal",
+        "regular": "Capture normale",
+        "mosaic": "Mosaique",
+        "altitude": "Altitude maximale de l'objet",
+        "reference": "Image de reference",
+        "credits": "Credits de l'image",
+        "none": "Aucun creneau favorable",
+        "unknown": "Non evalue",
+        "full_optimal": "Tout le creneau est favorable",
+        "selected": "Creneau selectionne",
+        "estimate": "Influence lunaire estimee.",
+    },
+}
+
+
+def compact_window_text(window, zone):
+
+    first = window["start"].astimezone(zone)
+    last = window["end"].astimezone(zone)
+
+    return (
+        first.strftime("%d/%m %H:%M")
+        + " - "
+        + last.strftime("%d/%m %H:%M %Z")
+    )
+
+
+def compact_window_choice(result):
+
+    optimized = make_optimal_result(result)
+
+    if optimized is None:
+        return None
+
+    original = result["best"]
+    optimal = optimized["best"]
+
+    if (
+        original["start"] == optimal["start"]
+        and original["end"] == optimal["end"]
+    ):
+        return None
+
+    return optimized
+
+
+def render_compact_timeline(data, language, zone):
+
+    segments = data.get("timeline") or []
+
+    if not segments:
+        return
+
+    start = data["window_start"]
+    end = data["window_end"]
+
+    duration = (end - start).total_seconds()
+
+    if duration <= 0:
+        return
+
+    colors = {
+        "low": "#31835b",
+        "moderate": "#a77b36",
+        "high": "#ad444b",
+    }
+
+    rectangles = []
+
+    for segment in segments:
+
+        left = (
+            segment["start"] - start
+        ).total_seconds() / duration * 320
+
+        right = (
+            segment["end"] - start
+        ).total_seconds() / duration * 320
+
+        left = max(0, min(320, left))
+        right = max(left, min(320, right))
+
+        rectangles.append(
+            f'<rect x="{left:.3f}" y="0" '
+            f'width="{right-left:.3f}" height="10" '
+            f'fill="{colors[segment["impact"]]}"/>'
+        )
+
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" '
+        'viewBox="0 0 320 10" '
+        'preserveAspectRatio="none" aria-hidden="true">'
+        + "".join(rectangles)
+        + '</svg>'
+    )
+
+    ui.html(
+        svg,
+        sanitize=False,
+    ).classes("ads-compact-timeline w-full")
+
+    with ui.row().classes(
+        "ads-compact-time-axis w-full"
+    ):
+
+        for fraction in (0, 0.5, 1):
+
+            moment = start + (end - start) * fraction
+
+            ui.label(
+                moment.astimezone(zone).strftime("%H:%M")
+            )
+
+    labels = OPTIMAL_LABELS.get(
+        language,
+        OPTIMAL_LABELS["en"],
+    )
+
+    with ui.row().classes(
+        "ads-compact-legend w-full"
+    ):
+
+        for impact in ("low", "moderate", "high"):
+
+            with ui.row().classes(
+                "ads-optimal-legend-item"
+            ):
+
+                ui.element("span").classes(
+                    f"ads-optimal-swatch is-{impact}"
+                )
+
+                ui.label(labels[impact])
+
+
+def render_compact_object(
+    result,
+    language,
+    zone,
+    navigate,
+):
+
+    labels = COMPACT_LABELS.get(
+        language,
+        COMPACT_LABELS["en"],
+    )
+
+    moon_labels = MOON_LABELS.get(
+        language,
+        MOON_LABELS["en"],
+    )
+
+    visibility_labels = LABELS.get(
+        language,
+        LABELS["en"],
+    )
+
+    entry = result["target"]
+    status = result["status"]
+    best = result.get("best")
+
+    moon = result.get("moon") or {}
+    optimal = moon.get("optimal")
+
+    target_id = result["id"]
+
+    thumbnail = target_thumbnail(target_id)
+    credit = target_credit(target_id)
+
+    optimized_result = (
+        compact_window_choice(result)
+        if best else None
+    )
+
+    with ui.card().classes(
+        f"ads-smart-object ads-compact-object is-{status}"
+    ):
+
+        # ----------------------------------------------------
+        # Compact object identity
+        # ----------------------------------------------------
+
+        with ui.element("div").classes(
+            "ads-smart-object-header"
+        ):
+
+            with ui.element("div").classes(
+                "ads-smart-thumbnail-frame"
+            ):
+
+                if thumbnail:
+
+                    ui.image(
+                        thumbnail
+                    ).props(
+                        "fit=contain ratio=1.333333"
+                    ).classes(
+                        "ads-smart-thumbnail"
+                    ).tooltip(
+                        labels["reference"]
+                    )
+
+                else:
+
+                    with ui.element("div").classes(
+                        "ads-smart-thumbnail-placeholder"
+                    ):
+
+                        ui.icon("auto_awesome")
+
+            with ui.column().classes(
+                "ads-smart-object-identity"
+            ):
+
+                ui.label(
+                    entry.get(language, entry["en"])
+                ).classes("ads-smart-object-name")
+
+                ui.label(
+                    target_id
+                ).classes("ads-smart-help")
+
+                ui.label(
+                    visibility_labels[status]
+                ).classes("ads-smart-object-status")
+
+                if moon:
+
+                    impact = moon["impact"]
+
+                    with ui.row().classes(
+                        f"ads-compact-impact is-{impact}"
+                    ):
+
+                        ui.icon("dark_mode")
+
+                        ui.label(
+                            moon_labels[impact]
+                        )
+
+        # ----------------------------------------------------
+        # Essential observation information
+        # ----------------------------------------------------
+
+        if best:
+
+            ui.separator()
+
+            with ui.element("div").classes(
+                "ads-compact-window-grid"
+            ):
+
+                with ui.column().classes(
+                    "ads-compact-window-cell"
+                ):
+
+                    ui.label(
+                        labels["full"]
+                    ).classes("ads-compact-caption")
+
+                    ui.label(
+                        optimal_duration(best["minutes"])
+                    ).classes(
+                        "ads-compact-duration"
+                    )
+
+                    ui.label(
+                        compact_window_text(best, zone)
+                    ).classes(
+                        "ads-compact-window-time"
+                    )
+
+                with ui.column().classes(
+                    "ads-compact-window-cell"
+                ):
+
+                    ui.label(
+                        labels["optimal"]
+                    ).classes("ads-compact-caption")
+
+                    if optimal:
+
+                        ui.label(
+                            optimal_duration(
+                                optimal["minutes"]
+                            )
+                        ).classes(
+                            "ads-compact-duration is-optimal"
+                        )
+
+                        ui.label(
+                            compact_window_text(
+                                optimal, zone
+                            )
+                        ).classes(
+                            "ads-compact-window-time"
+                        )
+
+                    else:
+
+                        ui.label(
+                            labels["none"]
+                            if moon else labels["unknown"]
+                        ).classes(
+                            "ads-compact-no-optimal"
+                        )
+
+            if moon:
+
+                render_compact_timeline(
+                    moon,
+                    language,
+                    zone,
+                )
+
+        # ----------------------------------------------------
+        # Expandable astronomical details
+        # ----------------------------------------------------
+
+        with ui.expansion(
+            labels["details"],
+            icon="info_outline",
+            value=False,
+        ).classes(
+            "ads-compact-details w-full"
+        ):
+
+            with ui.column().classes(
+                "ads-compact-details-content w-full"
+            ):
+
+                ui.label(
+                    f'RA: {entry["ra"]:.4f} h'
+                ).classes("ads-smart-help")
+
+                ui.label(
+                    f'Dec: {entry["dec"]:.4f} deg'
+                ).classes("ads-smart-help")
+
+                if best:
+
+                    ui.label(
+                        labels["altitude"]
+                        + f': {best["peak_altitude"]:.0f} deg'
+                    ).classes("ads-smart-help")
+
+                    ui.linear_progress(
+                        value=max(
+                            0,
+                            min(
+                                1,
+                                best["peak_altitude"] / 90,
+                            ),
+                        ),
+                        show_value=False,
+                    ).props(
+                        "color=positive"
+                        if status == "good"
+                        else "color=warning"
+                    )
+
+                    ui.label(
+                        optimal_timestamp(
+                            best["start"], zone
+                        )
+                        + " - "
+                        + optimal_timestamp(
+                            best["end"], zone
+                        )
+                    ).classes("ads-smart-help")
+
+                    render_moon_assessment(
+                        result,
+                        language,
+                    )
+
+                    if optimal:
+
+                        ui.label(
+                            OPTIMAL_LABELS.get(
+                                language,
+                                OPTIMAL_LABELS["en"],
+                            )["estimate"]
+                        ).classes("ads-smart-help")
+
+                        if optimal["moon_free"]:
+
+                            ui.label(
+                                OPTIMAL_LABELS.get(
+                                    language,
+                                    OPTIMAL_LABELS["en"],
+                                )["moon_free"]
+                            ).classes("ads-smart-help")
+
+                if credit:
+
+                    ui.separator()
+
+                    ui.label(
+                        labels["credits"]
+                    ).classes("ads-compact-caption")
+
+                    with ui.row().classes(
+                        "ads-smart-image-credit w-full"
+                    ):
+
+                        if credit.get("source"):
+
+                            ui.link(
+                                credit.get(
+                                    "file",
+                                    labels["reference"],
+                                ),
+                                credit["source"],
+                                new_tab=True,
+                            )
+
+                        if credit.get("author"):
+                            ui.label(credit["author"])
+
+                        if credit.get("license_url"):
+
+                            ui.link(
+                                credit.get("license", "License"),
+                                credit["license_url"],
+                                new_tab=True,
+                            )
+
+                        elif credit.get("license"):
+                            ui.label(credit["license"])
+
+                        if credit.get("modifications"):
+                            ui.label(
+                                credit["modifications"]
+                            )
+
+        if not best:
+            return
+
+        # ----------------------------------------------------
+        # One window selector and only two planning buttons
+        # ----------------------------------------------------
+
+        with ui.column().classes(
+            "ads-compact-action-area w-full"
+        ):
+
+            choices = {
+                "full": result,
+            }
+
+            if optimized_result is not None:
+
+                choices["optimal"] = optimized_result
+
+                radio_options = {
+                    "optimal": (
+                        labels["optimal_choice"]
+                        + " - "
+                        + optimal_duration(
+                            optimized_result["best"]["minutes"]
+                        )
+                    ),
+                    "full": (
+                        labels["full_choice"]
+                        + " - "
+                        + optimal_duration(
+                            best["minutes"]
+                        )
+                    ),
+                }
+
+                ui.label(
+                    labels["window"]
+                ).classes("ads-compact-caption")
+
+                window_select = ui.radio(
+                    radio_options,
+                    value="optimal",
+                ).props("dense").classes(
+                    "ads-compact-window-choice"
+                )
+
+            else:
+
+                window_select = None
+
+                if optimal:
+
+                    ui.label(
+                        labels["full_optimal"]
+                    ).classes(
+                        "ads-compact-full-optimal"
+                    )
+
+            selected_label = ui.label("").classes(
+                "ads-compact-selected-time"
+            )
+
+            def selected_result():
+
+                if window_select is None:
+                    return result
+
+                return choices.get(
+                    window_select.value,
+                    result,
+                )
+
+            def refresh_selected_window():
+
+                selected = selected_result()
+
+                selected_label.set_text(
+                    labels["selected"]
+                    + ": "
+                    + compact_window_text(
+                        selected["best"],
+                        zone,
+                    )
+                )
+
+            if window_select is not None:
+
+                window_select.on_value_change(
+                    lambda _: refresh_selected_window()
+                )
+
+            refresh_selected_window()
+
+            with ui.element("div").classes(
+                "ads-compact-action-grid"
+            ):
+
+                ui.button(
+                    labels["regular"],
+                    icon="center_focus_strong",
+                    on_click=lambda:
+                        navigate(
+                            "/plan-target",
+                            selected_result(),
+                        ),
+                ).props(
+                    "outline no-caps"
+                ).classes(
+                    "ads-smart-action w-full"
+                )
+
+                ui.button(
+                    labels["mosaic"],
+                    icon="grid_view",
+                    on_click=lambda:
+                        navigate(
+                            "/mosaic-planner",
+                            selected_result(),
+                        ),
+                ).props(
+                    "outline no-caps"
+                ).classes(
+                    "ads-smart-action w-full"
+                )
+
+
 def build_observation_planner(
     *,
     dwarf_uid: str = "",
@@ -547,17 +1552,13 @@ def build_observation_planner(
 
             zone = ZoneInfo(site.timezone)
 
-            def stamp(moment):
-                return moment.astimezone(zone).strftime(
-                    "%d/%m %H:%M %Z"
-                )
-
             results.clear()
 
             with results:
 
                 suitable = sum(
-                    row["best"] is not None for row in rows
+                    row["best"] is not None
+                    for row in rows
                 )
 
                 ui.label(
@@ -565,9 +1566,10 @@ def build_observation_planner(
                 ).classes("ads-smart-title")
 
                 if not suitable:
-                    ui.label(label("none")).classes(
-                        "ads-smart-help"
-                    )
+
+                    ui.label(
+                        label("none")
+                    ).classes("ads-smart-help")
 
                 with ui.element("div").classes(
                     "ads-smart-results-grid"
@@ -575,184 +1577,18 @@ def build_observation_planner(
 
                     for result in rows:
 
-                        entry = result["target"]
-                        status = result["status"]
-                        best = result["best"]
-
-                        with ui.card().classes(
-                            f"ads-smart-object is-{status}"
-                        ):
-
-                            thumbnail = target_thumbnail(
-                                result["id"]
-                            )
-
-                            credit = target_credit(
-                                result["id"]
-                            )
-
-                            with ui.element("div").classes(
-                                "ads-smart-object-header"
-                            ):
-
-                                with ui.element("div").classes(
-                                    "ads-smart-thumbnail-frame"
-                                ):
-
-                                    if thumbnail:
-                                        ui.image(
-                                            thumbnail
-                                        ).props(
-                                            "fit=contain ratio=1.333333"
-                                        ).classes(
-                                            "ads-smart-thumbnail"
-                                        )
-                                    else:
-                                        with ui.element("div").classes(
-                                            "ads-smart-thumbnail-placeholder"
-                                        ):
-                                            ui.icon("auto_awesome")
-
-                                with ui.column().classes(
-                                    "ads-smart-object-identity"
-                                ):
-
-                                    ui.label(
-                                        entry.get(language, entry["en"])
-                                    ).classes(
-                                        "ads-smart-object-name"
-                                    )
-
-                                    ui.label(
-                                        result["id"]
-                                    ).classes("ads-smart-help")
-
-                                    ui.label(
-                                        label(status)
-                                    ).classes(
-                                        "ads-smart-object-status"
-                                    )
-
-                            if credit.get("source"):
-                                with ui.row().classes(
-                                    "ads-smart-image-credit w-full"
-                                ):
-                                    ui.link(
-                                        credit.get("file", "Reference image"),
-                                        credit["source"],
-                                        new_tab=True,
-                                    ).classes("text-xs")
-
-                                    if credit.get("author"):
-                                        ui.label(
-                                            credit["author"]
-                                        ).classes("text-xs")
-
-                                    if credit.get("license_url"):
-                                        ui.link(
-                                            credit.get("license", "License"),
-                                            credit["license_url"],
-                                            new_tab=True,
-                                        ).classes("text-xs")
-                                    elif credit.get("license"):
-                                        ui.label(
-                                            credit["license"]
-                                        ).classes("text-xs")
-
-                                    if credit.get("modifications"):
-                                        ui.label(
-                                            credit["modifications"]
-                                        ).classes("text-xs")
-
-                            ui.separator().classes(
-                                "ads-smart-object-divider"
-                            )
-
-                            if not best:
-                                continue
-
-                            ui.label(
-                                label("window")
-                            ).classes("ads-smart-help")
-
-                            ui.label(
-                                f'{stamp(best["start"])} - '
-                                f'{stamp(best["end"])}'
-                            ).classes("ads-smart-window")
-
-                            hours, minutes = divmod(
-                                best["minutes"], 60
-                            )
-
-                            duration = (
-                                f"{hours}h {minutes:02d}m"
-                                if hours else f"{minutes}m"
-                            )
-
-                            duration_label = {
-                                "en": "Available time",
-                                "nl": "Beschikbare tijd",
-                                "fr": "Temps disponible",
-                            }.get(language, "Available time")
-
-                            ui.label(
-                                f"{duration_label}: {duration}"
-                            ).classes("ads-smart-help")
-
-                            ui.label(
-                                f'{label("peak")}: '
-                                f'{best["peak_altitude"]:.0f} deg'
-                            ).classes("ads-smart-help")
-
-                            ui.linear_progress(
-                                value=max(
-                                    0.0,
-                                    min(
-                                        1.0,
-                                        best["peak_altitude"] / 90.0,
-                                    ),
+                        render_compact_object(
+                            result,
+                            language,
+                            zone,
+                            lambda route, selected:
+                                navigate_to(
+                                    route,
+                                    selected,
+                                    site,
+                                    day,
                                 ),
-                                show_value=False,
-                            ).props(
-                                "color=positive"
-                                if status == "good"
-                                else "color=warning"
-                            )
-
-                            render_moon_assessment(
-                                result,
-                                language,
-                            )
-
-                            with ui.column().classes(
-                                "w-full gap-2"
-                            ):
-
-                                ui.button(
-                                    label("regular"),
-                                    icon="center_focus_strong",
-                                    on_click=lambda _, r=result:
-                                        navigate_to(
-                                            "/plan-target", r, site, day
-                                        ),
-                                ).props("outline no-caps").classes(
-                                    "w-full ads-smart-action"
-                                )
-
-                                ui.button(
-                                    label("mosaic"),
-                                    icon="grid_view",
-                                    on_click=lambda _, r=result:
-                                        navigate_to(
-                                            "/mosaic-planner", r, site, day
-                                        ),
-                                ).props("outline no-caps").classes(
-                                    "w-full ads-smart-action"
-                                )
-
-                                ui.label(
-                                    label("mosaic_hint")
-                                ).classes("ads-smart-help")
+                        )
 
         def clear_results():
 
