@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import math
+import logging
 from urllib.parse import urlencode
 from datetime import datetime, date
 from collections.abc import Mapping
@@ -11,6 +12,7 @@ from collections.abc import Mapping
 from nicegui import ui
 
 from components.i18n import get_language
+from components.astronomy_catalogue import adapt_entry, normalize_id
 from components.astronomy_chart import (
     render_altitude_chart,
     chart_text,
@@ -770,6 +772,43 @@ def render_recalculated_visibility(
             )
 
 
+# ADS shared catalogue V2.0.2B
+CATALOGUE_LABELS = {
+    "en": {"browse": "Browse full DSO catalogue", "error": "Could not open the DSO catalogue.",
+           "invalid": "This catalogue object has invalid coordinates."},
+    "nl": {"browse": "Volledige DSO-catalogus openen", "error": "De DSO-catalogus kon niet worden geopend.",
+           "invalid": "Dit catalogusobject heeft ongeldige coordinaten."},
+    "fr": {"browse": "Ouvrir le catalogue DSO complet", "error": "Impossible d'ouvrir le catalogue DSO.",
+           "invalid": "Cet objet du catalogue a des coordonnees invalides."},
+}
+
+
+def resolve_shared_loaded_target(query, loaded, records):
+    """Recognize a shared ID only with matching imported coordinates.
+
+    Never silently replace a loaded centre or reuse its window for
+    a different catalogue position. Ambiguous IDs remain manual.
+    """
+    if not loaded or loaded.get("id") or not query.get("id"):
+        return None
+    identifier = normalize_id(query["id"])
+    coordinates = (loaded["ra"], loaded["dec"])
+    matches = []
+    for raw in records:
+        if normalize_id(raw.get("designation")) != identifier:
+            continue
+        entry = adapt_entry(raw, TARGETS)
+        if entry and coordinates_match(coordinates, (entry["ra"], entry["dec"])):
+            matches.append(entry)
+    return matches[0] if len(matches) == 1 else None
+
+
+def shared_choice_key(entry):
+    # Separate internal selector keys from public URL catalogue IDs.
+    # Two positions with the same ID cannot overwrite each other's draft.
+    return f"ads:dso:{entry['id']}:{entry['ra']!r}:{entry['dec']!r}"
+
+
 def build_target_selector(
     *,
     dwarf_uid: str = "",
@@ -798,8 +837,28 @@ def build_target_selector(
     }
 
     loaded = resolve_loaded_target(query)
+    full_entries = {}  # Per NiceGUI client, never global catalogue state.
+    catalogue_labels = CATALOGUE_LABELS.get(language, CATALOGUE_LABELS["en"])
+
+    def register_full_choice(entry):
+        key = shared_choice_key(entry)
+        if key not in full_entries:
+            full_entries[key] = entry
+            options[key] = f"{entry.get(language, entry['en'])} ({entry['designation']})"
+        return key
 
     initial_id = loaded["id"] if loaded else None
+    if loaded and not initial_id and query.get("id"):
+        try:
+            from components.dso_catalog import load_catalog
+
+            shared = resolve_shared_loaded_target(query, loaded, load_catalog())
+            if shared:
+                initial_id = register_full_choice(shared)
+                loaded["id"] = shared["id"]
+        except Exception:
+            # Imported coordinates remain usable if a catalogue is unavailable.
+            logging.getLogger(__name__).exception("ADS: could not resolve imported catalogue target")
 
     initial_name = (
         options[initial_id]
@@ -869,6 +928,10 @@ def build_target_selector(
             with_input=True,
             clearable=True,
         ).props("outlined dense").classes("w-full")
+
+        catalogue_button = ui.button(
+            catalogue_labels["browse"], icon="search",
+        ).props("outline no-caps").classes("w-full")
 
         preview = ui.column().classes(
             "ads-target-preview w-full gap-2"
@@ -998,6 +1061,14 @@ def build_target_selector(
 
             key = object_select.value
 
+            if key in full_entries:
+                entry = full_entries[key]
+                coordinates = valid_coordinates(ra.value, dec.value)
+                if (str(name.value or "").strip() == options[key]
+                        and coordinates_match(coordinates, (entry["ra"], entry["dec"]))):
+                    return entry["id"]
+                return None
+
             if key not in TARGETS:
                 return None
 
@@ -1043,15 +1114,11 @@ def build_target_selector(
                 coordinates,
             )
 
-            thumbnail = (
-                target_thumbnail(key)
-                if key else None
-            )
-
-            credit = (
-                target_credit(key)
-                if key else {}
-            )
+            full_entry = full_entries.get(object_select.value) if key else None
+            # Only known, curated IDs are passed to the thumbnail helper.
+            image_key = next((k for k in TARGETS if normalize_id(k) == normalize_id(key)), None) if key else None
+            thumbnail = target_thumbnail(image_key) if image_key else None
+            credit = target_credit(image_key) if image_key else {}
 
             with preview:
 
@@ -1122,6 +1189,20 @@ def build_target_selector(
                                 else "is-draft"
                             )
                         )
+
+                if full_entry:
+                    from components.i18n import t
+
+                    with ui.row().classes("w-full gap-2"):
+                        for field, translation in (
+                            ("type", "catalog_col_type"),
+                            ("constellation", "catalog_col_constellation"),
+                            ("magnitude", "catalog_col_mag"),
+                            ("size", "catalog_col_size"),
+                        ):
+                            value = full_entry.get(field)
+                            if value is not None and value != "":
+                                ui.label(f"{t(translation)}: {value}").classes("ads-target-selector-help")
 
                 if thumbnail:
 
@@ -1210,15 +1291,14 @@ def build_target_selector(
 
                 key = event.value
 
-                if key not in TARGETS:
+                entry = full_entries.get(key) or TARGETS.get(key)
+                if entry is None:
 
                     name.value = ""
                     ra.value = None
                     dec.value = None
 
                 else:
-
-                    entry = TARGETS[key]
 
                     name.value = options[key]
                     ra.value = entry["ra"]
@@ -1251,6 +1331,78 @@ def build_target_selector(
                 restoring = False
 
             refresh_preview()
+
+        async def browse_full_catalogue():
+            from components.target_planner import open_catalog_dialog
+            from zoneinfo import ZoneInfo
+            from datetime import timedelta
+
+            effective = dict(query)
+            if current_page == "mosaic":
+                # Use current browser settings, not the original URL's site.
+                for field in ("site", "lat", "lon", "date"):
+                    effective.pop(field, None)
+                try:
+                    live = await ui.run_javascript("""
+                        (() => {
+                            const read = id => document.getElementById(id)?.value ?? '';
+                            const start = new Date(read('mpObservationDate') + 'T' + read('startTime'));
+                            return {site: read('siteSelect'), lat: read('lat'), lon: read('lon'),
+                                    date: read('mpObservationDate'),
+                                    start: Number.isFinite(start.getTime()) ? start.toISOString() : ''};
+                        })()
+                    """, timeout=5.0)
+                    if isinstance(live, dict):
+                        effective.update({k: live.get(k) for k in ("site", "lat", "lon", "date")})
+                        context = resolve_observation_context(effective)
+                        if context and live.get("start"):
+                            start = datetime.fromisoformat(live["start"].replace("Z", "+00:00"))
+                            local = start.astimezone(ZoneInfo(context["timezone"]))
+                            day = local.date() - timedelta(days=1) if local.hour < 12 else local.date()
+                            effective["date"] = day.isoformat()
+                except Exception:
+                    # No location filter is preferable to a stale site/date.
+                    for field in ("site", "lat", "lon", "date"):
+                        effective.pop(field, None)
+                    logging.getLogger(__name__).exception("ADS: could not read current mosaic context")
+
+            context = resolve_observation_context(effective)
+            location = (context["latitude"], context["longitude"]) if context else None
+            zone = ZoneInfo(context["timezone"]) if context else None
+            night = datetime.combine(context["date"], datetime.min.time()) if context else datetime.now()
+
+            def pick(raw):
+                nonlocal restoring
+                entry = adapt_entry(raw, TARGETS)
+                if entry is None:
+                    ui.notify(catalogue_labels["invalid"], type="warning")
+                    return
+                restoring = True
+                try:
+                    if raw.get("_recentOnly"):
+                        # A history-only target is not a shared catalogue ID.
+                        object_select.value = None
+                        name.value = entry.get(language, entry["en"])
+                    else:
+                        key = register_full_choice(entry)
+                        object_select.set_options(dict(options), value=key)
+                        object_select.value = key
+                        name.value = options[key]
+                    ra.value = entry["ra"]
+                    dec.value = entry["dec"]
+                    recalculation["query"] = dict(effective)
+                finally:
+                    restoring = False
+                refresh_preview()
+
+            try:
+                open_catalog_dialog(None, pick, lambda: night, tz=zone,
+                                    location_override=location)
+            except Exception:
+                logging.getLogger(__name__).exception("ADS: could not open DSO catalogue")
+                ui.notify(catalogue_labels["error"], type="warning")
+
+        catalogue_button.on("click", browse_full_catalogue)
 
         object_select.on_value_change(
             update_target
