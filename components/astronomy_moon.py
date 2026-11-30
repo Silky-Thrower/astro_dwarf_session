@@ -1,8 +1,8 @@
 
 """Offline, approximate astronomical Moon calculations.
 
-The Moon position uses low-precision analytical formulas
-consistent with the existing Mosaic Planner.
+Lunar periodic terms, sea-level topocentric parallax and J2000
+precession for catalogue separations; geometric altitude, no refraction.
 
 Moonlight impact is a planning heuristic, not a calibrated
 prediction of sky brightness or image quality.
@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 
 from components.astronomy_visibility import (
     julian_date,
+    gmst_degrees,
     altitude,
     sun_equatorial,
     validate_site,
@@ -41,14 +42,26 @@ def moon_equatorial(moment: datetime):
         93.272 + 13.229350 * d
     )
 
-    longitude_deg = (
-        mean_longitude
-        + 6.289 * math.sin(mean_anomaly)
-    ) % 360
-
-    latitude_deg = (
-        5.128 * math.sin(argument)
-    )
+    # Dominant lunar periodic terms (degrees), with mean elements of date.
+    # See https://stjarnhimlen.se/comp/ppcomp.html, lunar perturbations.
+    D = math.radians((297.850 + 12.190749 * d) % 360)
+    M = math.radians((357.529 + 0.98560028 * d) % 360)
+    m, F = mean_anomaly, argument
+    sin, cos = math.sin, math.cos
+    longitude_deg = (mean_longitude + 6.289*sin(m)
+        + 1.274*sin(2*D-m) + 0.658*sin(2*D)
+        + 0.214*sin(2*m) - 0.186*sin(M) - 0.114*sin(2*F)
+        + 0.059*sin(2*D-2*m) + 0.057*sin(2*D-M-m)
+        + 0.053*sin(2*D+m) + 0.046*sin(2*D-M)
+        + 0.041*sin(M-m) - 0.035*sin(D)
+        - 0.031*sin(M+m) - 0.015*sin(2*F-2*D)
+        + 0.011*sin(2*D-4*m)) % 360
+    latitude_deg = (5.128*sin(F) + 0.280*sin(m+F)
+        + 0.277*sin(m-F) + 0.173*sin(2*D-F)
+        + 0.055*sin(2*D-m+F) + 0.046*sin(2*D-m-F)
+        + 0.033*sin(2*D+F) + 0.017*sin(2*m+F))
+    distance_km = (385001 - 20905*cos(m) - 3699*cos(2*D-m)
+        - 2956*cos(2*D) - 570*cos(2*m))
 
     longitude = math.radians(longitude_deg)
     latitude = math.radians(latitude_deg)
@@ -76,6 +89,7 @@ def moon_equatorial(moment: datetime):
         "ra": (math.degrees(ra) / 15.0) % 24.0,
         "dec": math.degrees(dec),
         "longitude": longitude_deg,
+        "distance_km": distance_km,
     }
 
 
@@ -152,6 +166,37 @@ def phase_from_angle(angle):
     return names[index]
 
 
+def _topocentric(moment, moon, latitude, longitude):
+    """Subtract the WGS84 sea-level observer vector, in mean equator of date."""
+    phi = math.radians(latitude)
+    theta = math.radians(gmst_degrees(julian_date(moment)) + longitude)
+    a = 6378.137
+    e2 = 0.00669437999014
+    N = a / math.sqrt(1 - e2 * math.sin(phi)**2)
+    ra = math.radians(moon["ra"] * 15)
+    dec = math.radians(moon["dec"])
+    r = moon["distance_km"]
+    x = r*math.cos(dec)*math.cos(ra) - N*math.cos(phi)*math.cos(theta)
+    y = r*math.cos(dec)*math.sin(ra) - N*math.cos(phi)*math.sin(theta)
+    z = r*math.sin(dec) - N*(1-e2)*math.sin(phi)
+    return math.atan2(y,x), math.atan2(z, math.hypot(x,y))
+
+
+def _to_j2000(moment, ra, dec):
+    """Inverse IAU 1976 precession: mean equator of date to J2000."""
+    t = (julian_date(moment) - 2451545.0) / 36525
+    zeta = math.radians((2306.2181*t + .30188*t*t + .017998*t**3)/3600)
+    z = math.radians((2306.2181*t + 1.09468*t*t + .018203*t**3)/3600)
+    theta = math.radians((2004.3109*t - .42665*t*t - .041833*t**3)/3600)
+    A = math.cos(dec)*math.sin(ra-z)
+    B = math.cos(dec)*math.cos(ra-z)
+    C = math.sin(dec)
+    x = math.cos(theta)*B + math.sin(theta)*C
+    zz = -math.sin(theta)*B + math.cos(theta)*C
+    return ((math.degrees(math.atan2(A,x)-zeta)/15)%24,
+            math.degrees(math.atan2(zz,math.hypot(x,A))))
+
+
 def moon_state(
     moment,
     latitude,
@@ -183,16 +228,17 @@ def moon_state(
         - sun_longitude(moment)
     ) % 360
 
+    topo_ra, topo_dec = _topocentric(moment, moon, latitude, longitude)
     moon_altitude = altitude(
-        moon["ra"],
-        moon["dec"],
-        latitude,
-        longitude,
-        moment,
+        (math.degrees(topo_ra)/15)%24, math.degrees(topo_dec),
+        latitude, longitude, moment,
     )
-
+    # Catalogue targets are J2000; keep separation in that frame.
+    ra_j2000, dec_j2000 = _to_j2000(moment, topo_ra, topo_dec)
     return {
         **moon,
+        "ra": ra_j2000,
+        "dec": dec_j2000,
         "altitude": moon_altitude,
         "illumination": illumination,
         "phase": phase_from_angle(phase_angle),
