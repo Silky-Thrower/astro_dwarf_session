@@ -11,6 +11,9 @@ from nicegui import ui, run
 
 from components.i18n import get_language
 from components.target_selector import TARGETS
+from components.astronomy_catalogue import (
+    load_ads_catalogue, normalize_id, search_catalogue,
+)
 from components.target_thumbnails import (
     target_thumbnail,
     target_credit,
@@ -188,6 +191,11 @@ def evaluate_with_moon(
         timezone_name,
     )
 
+    return assess_observation_rows(rows, latitude, longitude)
+
+
+def assess_observation_rows(rows, latitude, longitude):
+    rows = [dict(row) for row in rows]
     for row in rows:
 
         best = row.get("best")
@@ -1012,8 +1020,10 @@ def render_compact_object(
 
     target_id = result["id"]
 
-    thumbnail = target_thumbnail(target_id)
-    credit = target_credit(target_id)
+    legacy_key = next((key for key in TARGETS
+                       if normalize_id(key) == normalize_id(target_id)), None)
+    thumbnail = target_thumbnail(legacy_key) if legacy_key else None
+    credit = target_credit(legacy_key) if legacy_key else {}
 
     optimized_result = (
         compact_window_choice(result)
@@ -1217,16 +1227,32 @@ def render_compact_object(
                         )
                     ).classes("ads-smart-help")
 
-                    render_altitude_chart(
-                        ra=entry["ra"],
-                        dec=entry["dec"],
-                        latitude=latitude,
-                        longitude=longitude,
-                        window=best,
-                        optimal=optimal,
-                        timezone_name=zone.key,
-                        language=language,
-                    )
+                    chart_host = ui.column().classes("w-full")
+
+                    def show_chart():
+                        chart_button.disable()
+                        try:
+                            with chart_host:
+                                render_altitude_chart(
+                                    ra=entry["ra"],
+                                    dec=entry["dec"],
+                                    latitude=latitude,
+                                    longitude=longitude,
+                                    window=best,
+                                    optimal=optimal,
+                                    timezone_name=zone.key,
+                                    language=language,
+                                )
+                            chart_button.set_visibility(False)
+                        except Exception:
+                            chart_host.clear()
+                            chart_button.enable()
+                            ui.notify(visibility_labels["error"], type="warning")
+
+                    chart_button = ui.button(
+                        COLLECTION_LABELS.get(language, COLLECTION_LABELS["en"])["chart"],
+                        icon="show_chart", on_click=show_chart,
+                    ).props("outline no-caps")
 
                     render_moon_assessment(
                         result,
@@ -1420,6 +1446,115 @@ def render_compact_object(
                 )
 
 
+COLLECTION_LABELS = {'en': {'collection': 'Object collection',
+        'recommended': 'Recommended (12)',
+        'full': 'Full DSO catalogue',
+        'search': 'Search name or identifier',
+        'category': 'Object category',
+        'all': 'All types',
+        'galaxies': 'Galaxies',
+        'nebulae': 'Nebulae',
+        'clusters': 'Star clusters',
+        'stars': 'Stars',
+        'other': 'Other',
+        'visible': 'Only objects with a suitable window',
+        'previous': 'Previous',
+        'next': 'Next',
+        'page': 'Page',
+        'shown': 'Showing',
+        'matched': 'Matching objects',
+        'rank': 'Sorted by visibility and duration, not Moonlight. Moonlight is assessed per page.',
+        'chart': 'Show altitude chart',
+        'empty': 'No matching objects.',
+        'expired': 'This window has started. Find suitable objects again.'},
+ 'nl': {'collection': 'Objectcollectie',
+        'recommended': 'Aanbevolen (12)',
+        'full': 'Volledige DSO-catalogus',
+        'search': 'Zoek naam of identificatie',
+        'category': 'Objectcategorie',
+        'all': 'Alle types',
+        'galaxies': 'Sterrenstelsels',
+        'nebulae': 'Nevels',
+        'clusters': 'Sterrenhopen',
+        'stars': 'Sterren',
+        'other': 'Overige',
+        'visible': 'Alleen objecten met geschikt tijdslot',
+        'previous': 'Vorige',
+        'next': 'Volgende',
+        'page': 'Pagina',
+        'shown': 'Getoond',
+        'matched': 'Overeenkomende objecten',
+        'rank': 'Gesorteerd op zichtbaarheid en duur, niet op maanlicht. Maanlicht wordt per pagina '
+                'beoordeeld.',
+        'chart': 'Toon hoogtegrafiek',
+        'empty': 'Geen overeenkomende objecten.',
+        'expired': 'Dit tijdslot is begonnen. Zoek opnieuw geschikte objecten.'},
+ 'fr': {'collection': 'Collection d’objets',
+        'recommended': 'Recommandés (12)',
+        'full': 'Catalogue DSO complet',
+        'search': 'Rechercher un nom ou identifiant',
+        'category': 'Catégorie d’objet',
+        'all': 'Tous les types',
+        'galaxies': 'Galaxies',
+        'nebulae': 'Nébuleuses',
+        'clusters': 'Amas stellaires',
+        'stars': 'Étoiles',
+        'other': 'Autres',
+        'visible': 'Uniquement les objets avec un créneau adapté',
+        'previous': 'Précédent',
+        'next': 'Suivant',
+        'page': 'Page',
+        'shown': 'Affichage',
+        'matched': 'Objets correspondants',
+        'rank': 'Tri par visibilité et durée, pas par lumière lunaire. La lumière lunaire est évaluée par '
+                'page.',
+        'chart': 'Afficher le graphique d’altitude',
+        'empty': 'Aucun objet correspondant.',
+        'expired': 'Ce créneau a commencé. Relancez la recherche.'}}
+
+OBSERVATION_PAGE_SIZE = 12
+
+
+def observation_collection(collection, category="all", query="", *, shared=None):
+    """Keep legacy coordinates for quick selections; shared coordinates for full mode."""
+    if collection == "recommended" and category == "all" and not query.strip():
+        return {key: dict(entry) for key, entry in TARGETS.items()}
+    if shared is None:
+        shared = load_ads_catalogue(curated=TARGETS)
+    if collection == "recommended":
+        pool = {}
+        for key, legacy in TARGETS.items():
+            identifier = normalize_id(key)
+            if identifier in shared:
+                pool[identifier] = {**shared[identifier], **legacy}
+    elif collection == "full":
+        pool = shared
+    else:
+        raise ValueError("Invalid object collection")
+    # Use the existing adapter's search and pagination, not a second search engine.
+    result = {}
+    offset = 0
+    while True:
+        page = search_catalogue(pool, query, category=category, limit=200, offset=offset)
+        for entry in page["items"]:
+            key = entry["id"]
+            if collection == "recommended":
+                key = next(k for k in TARGETS if normalize_id(k) == key)
+            result[key] = entry
+        offset += len(page["items"])
+        if offset >= page["total"] or not page["items"]:
+            break
+    return result
+
+
+def observation_page(rows, page, visible_only):
+    selected = [row for row in rows if row.get("best")] if visible_only else rows
+    pages = max(1, (len(selected) + OBSERVATION_PAGE_SIZE - 1) // OBSERVATION_PAGE_SIZE)
+    page = max(0, min(page, pages - 1))
+    start = page * OBSERVATION_PAGE_SIZE
+    return selected[start:start + OBSERVATION_PAGE_SIZE], page, pages, len(selected)
+
+
 def build_observation_planner(
     *,
     dwarf_uid: str = "",
@@ -1428,6 +1563,7 @@ def build_observation_planner(
 
     language = get_language()
     labels = LABELS.get(language, LABELS["en"])
+    collection_labels = COLLECTION_LABELS.get(language, COLLECTION_LABELS["en"])
 
     def label(key):
         return labels[key]
@@ -1501,6 +1637,21 @@ def build_observation_planner(
             except Exception:
                 night.value = date.today().isoformat()
 
+        with ui.element("div").classes("ads-smart-input-grid"):
+            collection = ui.select(
+                {key: collection_labels[key] for key in ("recommended", "full")},
+                value="recommended", label=collection_labels["collection"],
+            ).props("outlined dense").classes("w-full")
+            category = ui.select(
+                {key: collection_labels[key] for key in
+                 ("all", "galaxies", "nebulae", "clusters", "stars", "other")},
+                value="all", label=collection_labels["category"],
+            ).props("outlined dense").classes("w-full")
+            search_input = ui.input(label=collection_labels["search"]).props(
+                "outlined dense clearable"
+            ).classes("w-full")
+            visible_only = ui.checkbox(collection_labels["visible"], value=True)
+
         with ui.row().classes("w-full items-center gap-2"):
 
             def set_tonight():
@@ -1509,7 +1660,7 @@ def build_observation_planner(
                 except Exception as exc:
                     ui.notify(str(exc), type="warning")
 
-            ui.button(
+            tonight_button = ui.button(
                 label("today"),
                 icon="today",
                 on_click=set_tonight,
@@ -1542,6 +1693,9 @@ def build_observation_planner(
 
             entry = result["target"]
             best = result["best"]
+            if best["start"] <= datetime.now(best["start"].tzinfo):
+                ui.notify(collection_labels["expired"], type="warning")
+                return
 
             params = {
                 "id": result["id"],
@@ -1563,110 +1717,127 @@ def build_observation_planner(
                 route + "?" + urlencode(params)
             )
 
-        def render_results(rows, site, day):
+        state = {"rows": [], "site": None, "day": None, "page": 0,
+                 "generation": 0, "busy": False, "moon_cache": {}}
+        controls = (find_button, tonight_button, site_select, night, collection, category,
+                    search_input, visible_only)
 
-            zone = ZoneInfo(site.timezone)
-
-            results.clear()
-
-            with results:
-
-                suitable = sum(
-                    row["best"] is not None
-                    for row in rows
-                )
-
-                ui.label(
-                    f'{label("summary")}: {suitable}/{len(rows)}'
-                ).classes("ads-smart-title")
-
-                if not suitable:
-
-                    ui.label(
-                        label("none")
-                    ).classes("ads-smart-help")
-
-                with ui.element("div").classes(
-                    "ads-smart-results-grid"
-                ):
-
-                    for result in rows:
-
-                        render_compact_object(
-                            result,
-                            language,
-                            zone,
-                            lambda route, selected:
-                                navigate_to(
-                                    route,
-                                    selected,
-                                    site,
-                                    day,
-                                ),
-                            latitude=float(site.latitude),
-                            longitude=float(site.longitude),
-                        )
+        def set_busy(value):
+            state["busy"] = value
+            for control in controls:
+                control.disable() if value else control.enable()
 
         def clear_results():
-
+            state["generation"] += 1
+            state.update(rows=[], site=None, day=None, page=0, moon_cache={})
             results.clear()
 
-        site_select.on_value_change(
-            lambda _: clear_results()
-        )
+        for control in (site_select, night, collection, category, search_input, visible_only):
+            control.on_value_change(lambda _: clear_results())
 
-        night.on_value_change(
-            lambda _: clear_results()
-        )
+        async def render_page(page):
+            site, day = state["site"], state["day"]
+            if site is None:
+                return
+            generation = state["generation"]
+            rows = state["rows"]
+            subset, page, pages, total = observation_page(rows, page, bool(visible_only.value))
+            cache = state["moon_cache"]
+            missing = [row for row in subset if row["id"] not in cache]
+            results.clear()
+            if missing:
+                assessed = await run.cpu_bound(
+                    assess_observation_rows, missing,
+                    float(site.latitude), float(site.longitude),
+                )
+                if generation != state["generation"]:
+                    return
+                cache.update({row["id"]: row for row in assessed})
+            if generation != state["generation"]:
+                return
+            state["page"] = page
+            zone = ZoneInfo(site.timezone)
+            suitable = sum(row["best"] is not None for row in rows)
+            with results:
+                ui.label(f'{label("summary")}: {suitable}/{len(rows)}').classes("ads-smart-title")
+                ui.label(f'{collection_labels["matched"]}: {len(rows)}').classes("ads-smart-help")
+                if not rows:
+                    ui.label(collection_labels["empty"]).classes("ads-smart-help")
+                elif not suitable:
+                    ui.label(label("none")).classes("ads-smart-help")
+                if total:
+                    first = page * OBSERVATION_PAGE_SIZE + 1
+                    last = first + len(subset) - 1
+                    ui.label(f'{collection_labels["shown"]}: {first}–{last}/{total}').classes("ads-smart-help")
+                    ui.label(collection_labels["rank"]).classes("ads-smart-help")
+                if pages > 1:
+                    async def previous_page():
+                        await change_page(page - 1)
+
+                    async def next_page():
+                        await change_page(page + 1)
+
+                    with ui.row().classes("w-full items-center justify-between"):
+                        prev = ui.button(collection_labels["previous"], icon="chevron_left",
+                                         on_click=previous_page).props("outline no-caps")
+                        ui.label(f'{collection_labels["page"]} {page+1}/{pages}')
+                        nxt = ui.button(collection_labels["next"], icon="chevron_right",
+                                        on_click=next_page).props("outline no-caps")
+                        if page == 0:
+                            prev.disable()
+                        if page == pages - 1:
+                            nxt.disable()
+                with ui.element("div").classes("ads-smart-results-grid"):
+                    for row in subset:
+                        render_compact_object(
+                            cache[row["id"]], language, zone,
+                            lambda route, selected: navigate_to(route, selected, site, day),
+                            latitude=float(site.latitude), longitude=float(site.longitude),
+                        )
+
+        async def change_page(page):
+            if state["busy"] or state["site"] is None:
+                return
+            set_busy(True)
+            try:
+                await render_page(page)
+            except Exception as exc:
+                clear_results()
+                ui.notify(f'{label("error")}: {exc}', type="negative")
+            finally:
+                set_busy(False)
 
         async def calculate():
-
-            site = site_map.get(site_select.value)
-
-            if site is None:
-                ui.notify(
-                    label("select_site"),
-                    type="warning",
-                )
+            if state["busy"]:
                 return
-
+            site = site_map.get(site_select.value)
+            if site is None:
+                ui.notify(label("select_site"), type="warning")
+                return
             try:
                 day = date.fromisoformat(str(night.value))
             except ValueError:
-                ui.notify(
-                    label("error"),
-                    type="warning",
-                )
+                ui.notify(label("error"), type="warning")
                 return
-
-            find_button.disable()
-            site_select.disable()
-            night.disable()
-            results.clear()
-
+            set_busy(True)
+            clear_results()
+            generation = state["generation"]
             try:
-
+                catalogue = observation_collection(
+                    collection.value, category.value, str(search_input.value or ""),
+                )
                 rows = await run.cpu_bound(
-                    evaluate_with_moon,
-                    TARGETS,
-                    float(site.latitude),
-                    float(site.longitude),
-                    day,
-                    site.timezone,
+                    evaluate_catalogue, catalogue, float(site.latitude),
+                    float(site.longitude), day, site.timezone,
                 )
-
-                render_results(rows, site, day)
-
+                if generation != state["generation"]:
+                    return
+                state.update(rows=rows, site=site, day=day)
+                await render_page(0)
             except Exception as exc:
-
-                ui.notify(
-                    f'{label("error")}: {exc}',
-                    type="negative",
-                )
-
+                clear_results()
+                ui.notify(f'{label("error")}: {exc}', type="negative")
             finally:
-                find_button.enable()
-                site_select.enable()
-                night.enable()
+                set_busy(False)
 
         find_button.on_click(calculate)
