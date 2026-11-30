@@ -405,7 +405,8 @@ def register_api_routes() -> None:
                 "ssid": cfg.ble_sta_ssid,
                 "pwd": cfg.ble_sta_pwd,
             })
-        lang = "fr" if get_language() == "fr" else "en"
+        language = get_language()
+        lang = language if language in ("en", "fr", "nl") else "en"
         # "</" escaped: a Wi-Fi name can't close the <script> early
         devices_js = json.dumps(devices).replace("</", "<\\/")
         html = page_path.read_text(encoding="utf-8").replace(

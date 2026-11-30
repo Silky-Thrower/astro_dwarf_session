@@ -181,9 +181,9 @@ def build_motor_position_tool(session) -> None:
     status_label = ui.label("").classes("text-xs").style("min-height: 1.2em")
 
     with ui.element("div").classes("ads-form-grid ads-motor-position-form"):
-        motor_select = ui.select({1: "Rotation (id=1)", 2: "Pitch (id=2)"}, value=1, label="Axis").classes("ads-form-field ads-form-field-wide").props("outlined dense")
-        angle_input = ui.number("Target angle (°)", value=0.0, step=0.1, format="%.1f").classes("ads-form-field").props("outlined dense")
-        speed_input = ui.number("Speed (°/s)", value=5.0, min=0.1, max=30.0, step=0.5).classes("ads-form-field").props("outlined dense")
+        motor_select = ui.select({1: t("motor_axis_rotation"), 2: t("motor_axis_pitch")}, value=1, label=t("motor_axis_label")).classes("ads-form-field ads-form-field-wide").props("outlined dense")
+        angle_input = ui.number(t("motor_axis_target_angle"), value=0.0, step=0.1, format="%.1f").classes("ads-form-field").props("outlined dense")
+        speed_input = ui.number(t("motor_axis_speed"), value=5.0, min=0.1, max=30.0, step=0.5).classes("ads-form-field").props("outlined dense")
 
     async def _run_to() -> None:
         if not connection_health.try_acquire_command_slot(dwarf_uid, caller="motor_position_tool.run_to"):
@@ -197,7 +197,7 @@ def build_motor_position_tool(session) -> None:
             )
         finally:
             connection_health.release_command_slot(dwarf_uid)
-        status_label.set_text("Move sent." if ok else "Move failed - see app log.")
+        status_label.set_text(t("motor_axis_move_sent") if ok else t("motor_axis_move_failed"))
         status_label.classes(replace="text-xs text-grey-6" if ok else "text-xs text-red-700")
 
     async def _get_position() -> None:
@@ -210,10 +210,10 @@ def build_motor_position_tool(session) -> None:
         finally:
             connection_health.release_command_slot(dwarf_uid)
         if position is None:
-            status_label.set_text("Could not read position - see app log.")
+            status_label.set_text(t("motor_axis_read_failed"))
             status_label.classes(replace="text-xs text-red-700")
         else:
-            status_label.set_text(f"Current position: {position:.2f}\u00b0")
+            status_label.set_text(t("motor_axis_current_position", position=position))
             status_label.classes(replace="text-xs text-green-700")
 
     async def _reset() -> None:
@@ -230,16 +230,15 @@ def build_motor_position_tool(session) -> None:
             ok = await run.io_bound(motor_action, action, 0, session)
         finally:
             connection_health.release_command_slot(dwarf_uid)
-        status_label.set_text("Reset sent." if ok else "Reset failed - see app log.")
+        status_label.set_text(t("motor_axis_reset_sent") if ok else t("motor_axis_reset_failed"))
         status_label.classes(replace="text-xs text-grey-6" if ok else "text-xs text-red-700")
 
     with ui.row().classes("ads-motor-position-actions w-full gap-2"):
-        ui.button("Run to", icon="place", on_click=_run_to).props("color=primary")
-        ui.button("Get position", icon="my_location", on_click=_get_position).props("flat")
-        ui.button("Reset axis", icon="restart_alt", on_click=_reset).props("flat color=negative")
+        ui.button(t("motor_axis_run_to"), icon="place", on_click=_run_to).props("color=primary")
+        ui.button(t("motor_axis_get_position"), icon="my_location", on_click=_get_position).props("flat")
+        ui.button(t("motor_axis_reset"), icon="restart_alt", on_click=_reset).props("flat color=negative")
 
     ui.label(
-        "Diagnostic tool - not for routine use. D2/D3 reference angles: "
-        "Rotation 158.6°/158°, Pitch 150.5°/169° - none confirmed yet for Mini."
+        t("motor_axis_diagnostic_hint")
     ).classes("text-xs text-grey-6")
 

@@ -721,7 +721,7 @@ def build_session_page() -> None:
                     )
 
                     ui.button(
-                        t("explorer"),
+                        t("nav_explorer"),
                         icon="photo_library",
                         on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/explorer"),
                     ).props("flat no-caps").classes(
@@ -729,7 +729,7 @@ def build_session_page() -> None:
                     )
 
                     ui.button(
-                        t("settings"),
+                        t("open_settings"),
                         icon="settings",
                         on_click=lambda: ui.navigate.to(f"/session/{dwarf_uid}/settings"),
                     ).props("flat no-caps").classes(
@@ -1104,7 +1104,7 @@ def build_session_page() -> None:
                             with ui.card().classes("w-full p-0"), ui.expansion(t("motor_pad_title"), icon="control_camera").classes("w-full"):
                                 build_motor_pad(actions_session)
 
-                                with ui.card().classes("w-full p-0 mt-2"), ui.expansion("Motor axis positioning (advanced)", icon="tune").classes("w-full"):
+                                with ui.card().classes("w-full p-0 mt-2"), ui.expansion(t("motor_axis_advanced"), icon="tune").classes("w-full"):
                                     build_motor_position_tool(actions_session)
 
             def refresh_camera_settings() -> None:

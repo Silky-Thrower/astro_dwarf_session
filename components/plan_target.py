@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from fastapi import Request
 from nicegui import ui
 
-from components.i18n import use_language
+from components.i18n import use_language, t
 from components.observatory_shell import observatory_header
 from components.pwa import add_pwa_head_tags
 from components.theme import apply_theme
@@ -89,7 +89,7 @@ def register_plan_target() -> None:
         )
 
         planner_language = (
-            "fr" if language == "fr" else "en"
+            language if language in ("en", "fr", "nl") else "en"
         )
 
         titles = {
@@ -178,7 +178,7 @@ def register_plan_target() -> None:
 
             if not ASSET.is_file():
                 ui.label(
-                    "Plan Target HTML asset not found."
+                    t("plan_target_asset_missing")
                 ).classes("text-negative")
                 return
 

@@ -155,7 +155,7 @@
 </div>
 
 <script>
-const LANG = window.PT_LANG === 'fr' ? 'fr' : 'en';
+const LANG = ["en", "fr", "nl"].includes(window.PT_LANG) ? window.PT_LANG : "en";
 const TXT = {
   en: {
     dwarf: 'Dwarf', send_as: 'Send as', slot: 'Time slot', slots: 'Targets tonight', capture: 'Capture',
@@ -197,6 +197,51 @@ const TXT = {
     busy_pending: 'Le Dwarf est occupé : planning en attente, proposé dès qu’il est libre.',
     sched_ok: 'Planning envoyé au Dwarf.', rejected: 'Le Dwarf a refusé le planning : {r}', failed: 'Échec : {r}',
   },
+  nl: {
+  "dwarf": "DWARF",
+  "send_as": "Versturen als",
+  "slot": "Tijdslot",
+  "slots": "Objecten vannacht",
+  "capture": "Opname",
+  "mode_program": "Programma (Astro Dwarf Session)",
+  "mode_program_hint": "Opgeslagen bij Programma’s; deze applicatie voert het uit wanneer de planner voor de DWARF actief is.",
+  "mode_schedule": "Apparaatplanning (op de DWARF)",
+  "mode_schedule_hint": "Verstuurd naar de DWARF, die de planning zelfstandig uitvoert (Tele-camera).",
+  "start": "Start",
+  "end": "Einde",
+  "camera": "Camera",
+  "exposure": "Belichtingstijd (s)",
+  "gain": "Gain",
+  "filter": "Filter",
+  "autofocus": "Autofocus vóór de opname",
+  "send": "Versturen",
+  "sending": "Versturen…",
+  "capture_defaults": "Opname (standaard voor elk object)",
+  "reset_default": "Terug naar de standaardinstellingen",
+  "no_window": "Vannacht niet boven 25° tijdens de donkere periode: controleer het tijdslot.",
+  "no_slot": "Geen ruimte meer vannacht voor dit object: pas de tijdslots aan of deselecteer een object.",
+  "window": "Beste tijdslot vannacht",
+  "site": "Locatie",
+  "loading": "Apparaten laden…",
+  "none": "Geen DWARF bekend (koppel er eerst een)",
+  "n_targets": "{n} objecten",
+  "offline": "offline",
+  "connected": "verbonden",
+  "busy": "bezig",
+  "bad_slot": "{name}: de eindtijd moet na de begintijd liggen.",
+  "overlap": "{a} en {b}: de tijdslots overlappen.",
+  "no_dwarf": "Kies een DWARF.",
+  "nothing": "Selecteer minstens één object.",
+  "prog_ok": "Programma opgeslagen. Activeer de planner voor de DWARF op zijn pagina om te starten om {t}.",
+  "progs_ok": "{n} programma’s opgeslagen, het eerste om {t}. Activeer de planner voor de DWARF op zijn pagina.",
+  "open_programs": "Pagina Programma’s",
+  "deferred": "Opgeslagen: de DWARF accepteert een planning pas binnen 12 uur voor de start. Automatische synchronisatie vanaf {t} (applicatie actief, DWARF verbonden).",
+  "pending": "DWARF offline: planning in wachtrij, aangeboden bij de volgende verbinding.",
+  "busy_pending": "DWARF bezig: planning in wachtrij, aangeboden zodra hij vrij is.",
+  "sched_ok": "Planning verstuurd naar de DWARF.",
+  "rejected": "De DWARF heeft de planning geweigerd: {r}",
+  "failed": "Mislukt: {r}"
+},
 }[LANG];
 const $ = id => document.getElementById(id);
 const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

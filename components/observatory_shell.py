@@ -126,7 +126,7 @@ def observatory_header(
 
                 if uid:
                     ui.button(
-                        {"en": "Explorer", "fr": "Explorateur", "nl": "Verkenner"}.get(language, "Explorer"),
+                        t("nav_explorer"),
                         icon="photo_library",
                         on_click=lambda: navigate(
                             "/session/" + uid + "/explorer"
